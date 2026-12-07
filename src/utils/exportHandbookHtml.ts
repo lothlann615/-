@@ -1,0 +1,377 @@
+import { ERAS, GACHA_GAMES } from '../data/gachaData';
+
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+export function generateStandaloneHandbookHtml(): string {
+  const eraSections = ERAS.map((era) => {
+    const eraGames = GACHA_GAMES.filter((g) => g.eraId === era.id);
+    const gamesHtml = eraGames
+      .map((g) => {
+        const monthsToUp = (g.expectedUpCharPulls / Math.max(1, g.freePullsMonthly)).toFixed(2);
+        const variantsHtml =
+          g.subVariants && g.subVariants.length > 0
+            ? `
+        <div class="variants-box">
+          <h4>历史版本演变 / 不同玩家身份口径对照</h4>
+          <table>
+            <thead>
+              <tr>
+                <th>时期 / 身份口径</th>
+                <th>基础与UP率</th>
+                <th>保底与规则</th>
+                <th>单UP期望与648成本</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${g.subVariants
+                .map(
+                  (v) => `
+              <tr>
+                <td><strong>${escapeHtml(v.label)}</strong><br><small>${escapeHtml(v.period)}</small></td>
+                <td class="num">${escapeHtml(v.baseRate)}</td>
+                <td>${escapeHtml(v.pityRule)}<br><small>${escapeHtml(v.note)}</small></td>
+                <td class="num"><strong>${escapeHtml(v.expectedUpPulls)}</strong><br><small>${escapeHtml(v.expectedRmb648)}</small></td>
+              </tr>`
+                )
+                .join('')}
+            </tbody>
+          </table>
+        </div>`
+            : '';
+
+        return `
+      <article class="game-card">
+        <div class="game-meta">${escapeHtml(g.eraLabel)} · ${escapeHtml(g.releaseDate)} · ${escapeHtml(g.developer)} · ${escapeHtml(g.poolClassification)}</div>
+        <h3>${escapeHtml(g.name)} <span class="en-name">${escapeHtml(g.englishName)}</span></h3>
+        <div class="version-note">主测算口径：${escapeHtml(g.versionNote)}</div>
+        <div class="stat-grid">
+          <div class="stat-cell">
+            <span class="stat-label">最高稀有度 / 基础概率</span>
+            <span class="stat-val">${escapeHtml(g.rarityLabel)} · ${g.baseRatePct}%（综合 ${g.consolidatedRatePct}%）</span>
+          </div>
+          <div class="stat-cell">
+            <span class="stat-label">保底类型 / 硬保底</span>
+            <span class="stat-val">${escapeHtml(g.pityType)} · ${g.hardPityPulls ? `${g.hardPityPulls}抽` : '早期无硬保底'}</span>
+          </div>
+          <div class="stat-cell">
+            <span class="stat-label">单UP期望 / 0+1期望</span>
+            <span class="stat-val">${g.expectedUpCharPulls}抽 / ${g.expectedZeroPlusOnePulls}抽</span>
+          </div>
+          <div class="stat-cell">
+            <span class="stat-label">零氪免费产出（周/月）</span>
+            <span class="stat-val">${g.freePullsWeekly}抽/周 · ${g.freePullsMonthly}抽/月（约${monthsToUp}月攒1UP）</span>
+          </div>
+          <div class="stat-cell">
+            <span class="stat-label">叠卡机制 / 满配上限</span>
+            <span class="stat-val">最高 ${g.maxTotalCopies} 张 · ${escapeHtml(g.dupeMechanism)}</span>
+          </div>
+          <div class="stat-cell">
+            <span class="stat-label">单UP / 0+1期望成本（648档）</span>
+            <span class="stat-val">¥${g.expectedUpRmb648.toLocaleString()} / ¥${g.expected01Rmb648.toLocaleString()}</span>
+          </div>
+        </div>
+        <dl class="detail-list">
+          <div><dt>软保底规则</dt><dd>${escapeHtml(g.softPityRule)}</dd></div>
+          <div><dt>UP与继承</dt><dd>${escapeHtml(g.upMechanism)}（${escapeHtml(g.carryOverNote)}）</dd></div>
+          <div><dt>武器/装备池</dt><dd>${escapeHtml(g.weaponPoolSummary)}</dd></div>
+          <div><dt>叠卡与满配</dt><dd>${escapeHtml(g.dupeSummary)}</dd></div>
+          <div><dt>免费产出构成</dt><dd>${escapeHtml(g.freeIncomeSummary)}${g.monthlyPassBonusPulls > 0 ? `（小月卡额外 +${g.monthlyPassBonusPulls}抽/月）` : '（无传统月卡）'}</dd></div>
+          <div><dt>卡池开放频率</dt><dd>${escapeHtml(g.bannerCycle)} · ${escapeHtml(g.newCharPace)}</dd></div>
+          <div><dt>限定频率</dt><dd>${escapeHtml(g.limitedFrequency)}</dd></div>
+          <div><dt>进常驻规则</dt><dd>${escapeHtml(g.standardEntryRule)}</dd></div>
+          <div><dt>机制定位</dt><dd>${escapeHtml(g.historicalRole)}</dd></div>
+        </dl>
+        ${variantsHtml}
+        <ul class="highlights">
+          ${g.mechanismHighlights.map((h) => `<li>${escapeHtml(h)}</li>`).join('')}
+        </ul>
+      </article>
+    `;
+      })
+      .join('');
+
+    return `
+    <section id="${era.id}" class="era-section">
+      <div class="era-kicker">${escapeHtml(era.indexLabel)} · ${escapeHtml(era.years)}</div>
+      <h2>${escapeHtml(era.title)}</h2>
+      <p class="era-subtitle">${escapeHtml(era.subtitle)} — 主导模型：${escapeHtml(era.dominantModel)}</p>
+      <p class="era-summary">${escapeHtml(era.summary)}</p>
+      <div class="innovation-box">
+        <h4>阶段核心革新与商业逻辑演进</h4>
+        <ul>
+          ${era.keyInnovations.map((item) => `<li>${escapeHtml(item)}</li>`).join('')}
+        </ul>
+        <p class="pain-solved"><strong>解决的痛点与历史影响：</strong>${escapeHtml(era.painPointsSolved)}</p>
+      </div>
+      <div class="games-grid">
+        ${gamesHtml}
+      </div>
+    </section>
+  `;
+  }).join('');
+
+  const rateTableRows = GACHA_GAMES.map((g) => {
+    const direct01 = Math.round(g.expectedZeroPlusOnePulls * g.rmbPerPullDirect);
+    const first01 = Math.round(g.expectedZeroPlusOnePulls * g.rmbPerPullFirst648);
+    const passGap =
+      (g.monthlyPassBonusPulls > 0 ? 30 : 0) +
+      Math.round(
+        Math.max(0, g.expectedZeroPlusOnePulls - g.freePullsMonthly - g.monthlyPassBonusPulls) *
+          g.rmbPerPull648
+      );
+    return `
+    <tr>
+      <td><strong>${escapeHtml(g.name)}</strong><br><small>${escapeHtml(g.releaseDate)} · ${escapeHtml(g.versionNote)}</small></td>
+      <td class="num">${g.baseRatePct}%<br><small>综合 ${g.consolidatedRatePct}%</small></td>
+      <td>${escapeHtml(g.pityType)}<br><small>${g.hardPityPulls ? `硬保底 ${g.hardPityPulls}抽` : '早期无上限'}</small></td>
+      <td>${g.hasWeaponPool ? escapeHtml(g.weaponUpRate) : '无武器池'}</td>
+      <td class="num">${g.expectedSingleGoldPulls} / ${g.expectedUpCharPulls} / ${g.expectedZeroPlusOnePulls}</td>
+      <td class="num">¥${g.rmbPerPull648.toFixed(2)}<br><small>直充 ¥${g.rmbPerPullDirect.toFixed(0)} / 首充 ¥${g.rmbPerPullFirst648.toFixed(2)}</small></td>
+      <td class="num"><strong>¥${g.expected01Rmb648.toLocaleString()}</strong><br><small>直充 ¥${direct01.toLocaleString()} · 首充 ¥${first01.toLocaleString()} · 月卡补差 ¥${passGap.toLocaleString()}</small></td>
+    </tr>
+  `;
+  }).join('');
+
+  const incomeTableRows = GACHA_GAMES.map((g) => {
+    const monthsToUp = (g.expectedUpCharPulls / Math.max(1, g.freePullsMonthly)).toFixed(2);
+    const cycleFree = Math.round((g.freePullsMonthly * g.bannerCycleDays) / 30);
+    const totalMaxPulls = g.expectedMaxCharPulls + g.expectedMaxWeaponPulls;
+    const maxCharRmb648 = Math.round(g.expectedMaxCharPulls * g.rmbPerPull648);
+    const maxTotalRmb648 = Math.round(totalMaxPulls * g.rmbPerPull648);
+    return `
+    <tr>
+      <td><strong>${escapeHtml(g.name)}</strong><br><small>${escapeHtml(g.releaseDate)} · ${escapeHtml(g.versionNote)}</small></td>
+      <td class="num"><strong>${g.freePullsMonthly} 抽/月</strong><br><small>${g.freePullsWeekly} 抽/周</small></td>
+      <td class="num">${g.monthlyPassBonusPulls > 0 ? `+${g.monthlyPassBonusPulls} 抽/月` : '无月卡'}<br><small>攒1UP需 ${monthsToUp} 月</small></td>
+      <td><strong>${escapeHtml(g.maxDupeSpecLabel)}</strong><br><small>${totalMaxPulls}抽 · 常规648约 ¥${maxTotalRmb648.toLocaleString()}${g.expectedMaxWeaponPulls > 0 ? `（仅角色 ¥${maxCharRmb648.toLocaleString()}）` : ''}</small></td>
+      <td>${escapeHtml(g.bannerCycle)}<br><small>${escapeHtml(g.newCharPace)} · ${escapeHtml(g.bannerCycleShortLabel)}产约${cycleFree}抽</small></td>
+      <td><strong>${escapeHtml(g.poolClassification)}</strong><br><small>${escapeHtml(g.limitedFrequency)}</small></td>
+      <td>${escapeHtml(g.standardEntryRule)}</td>
+    </tr>
+  `;
+  }).join('');
+
+  return `<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>二游抽卡机制演进资料手册 (2016–2026) · 从阴阳师到蓝色星原</title>
+  <style>
+    :root {
+      --paper: #F7F4EE;
+      --card: #FFFFFF;
+      --ink: #1C1917;
+      --muted: #57534E;
+      --border: #E5DFD3;
+      --accent: #1E3A8A;
+      --terra: #9A3412;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+      line-height: 1.7;
+    }
+    .container { max-width: 1180px; margin: 0 auto; padding: 48px 24px 80px; }
+    header.masthead {
+      border-bottom: 2px solid var(--ink);
+      padding-bottom: 28px;
+      margin-bottom: 36px;
+    }
+    .kicker { font-size: 12px; letter-spacing: 0.14em; color: var(--muted); margin-bottom: 10px; }
+    h1 {
+      font-family: "Noto Serif SC", Georgia, serif;
+      font-size: 36px;
+      line-height: 1.25;
+      margin: 0 0 14px;
+    }
+    .lead { font-size: 16px; color: var(--muted); max-width: 78ch; margin: 0; }
+    nav.toc {
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 16px 20px;
+      margin-bottom: 40px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px 28px;
+      font-size: 14px;
+    }
+    nav.toc a { color: var(--accent); text-decoration: none; font-weight: 600; }
+    nav.toc a:hover { text-decoration: underline; }
+    h2 {
+      font-family: "Noto Serif SC", Georgia, serif;
+      font-size: 26px;
+      margin: 0 0 8px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .era-section { margin-bottom: 56px; }
+    .era-kicker { font-size: 12px; color: var(--terra); font-weight: 600; letter-spacing: 0.08em; margin-bottom: 6px; }
+    .era-subtitle { font-size: 15px; font-weight: 600; color: var(--ink); margin: 8px 0; }
+    .era-summary { font-size: 15px; color: var(--muted); max-width: 78ch; margin: 0 0 18px; }
+    .innovation-box {
+      background: #FBF9F5;
+      border: 1px solid var(--border);
+      padding: 18px 22px;
+      margin-bottom: 24px;
+    }
+    .innovation-box h4 { margin: 0 0 10px; font-size: 15px; color: var(--accent); }
+    .innovation-box ul { margin: 0 0 10px; padding-left: 20px; font-size: 14px; }
+    .pain-solved { margin: 0; font-size: 14px; color: var(--muted); }
+    .games-grid { display: grid; grid-template-columns: 1fr; gap: 20px; }
+    .game-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 22px 24px;
+    }
+    .game-meta { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    .game-card h3 { margin: 0 0 4px; font-size: 20px; font-family: "Noto Serif SC", Georgia, serif; }
+    .version-note { font-size: 12px; color: var(--accent); font-weight: 600; margin-bottom: 14px; }
+    .en-name { font-size: 13px; font-weight: 400; color: var(--muted); margin-left: 8px; }
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      padding: 14px 0;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+    .stat-label { display: block; font-size: 11px; color: var(--muted); }
+    .stat-val { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .detail-list { margin: 0 0 14px; font-size: 14px; }
+    .detail-list > div { display: grid; grid-template-columns: 115px 1fr; gap: 12px; padding: 6px 0; border-bottom: 1px dashed #ECE7DD; }
+    .detail-list dt { font-weight: 600; color: var(--muted); }
+    .detail-list dd { margin: 0; }
+    .variants-box { background: #FBF9F5; border: 1px solid var(--border); padding: 14px 16px; margin-bottom: 14px; }
+    .variants-box h4 { margin: 0 0 10px; font-size: 13px; color: var(--accent); }
+    .variants-box table { margin-bottom: 0; font-size: 12px; }
+    .highlights { margin: 0; padding-left: 18px; font-size: 13.5px; color: var(--muted); }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--card);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      margin-bottom: 42px;
+    }
+    th, td { padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+    th { background: #F1ECE2; font-weight: 600; font-size: 12px; }
+    td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+    small { color: var(--muted); font-size: 11.5px; }
+    footer {
+      border-top: 1px solid var(--border);
+      padding-top: 20px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    @media print {
+      body { background: #FFF; }
+      .game-card { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="masthead">
+      <div class="kicker">二次元游戏商业化研究文献 · ARCHIVAL HANDBOOK · 2016–2026</div>
+      <h1>二游抽卡机制演进资料手册：从《阴阳师》到《蓝色星原：旅谣》</h1>
+      <p class="lead">本手册系统梳理2016年至2026年间十二款具有时代分水岭意义的二次元游戏，覆盖抽卡概率模型、软硬保底规则、武器池结构、叠卡机制与满配张数、零氪周/月免费产出、卡池排期与限定进常驻机制、数学期望抽数及多情境人民币成本。</p>
+    </header>
+
+    <nav class="toc">
+      <a href="#master-table">概率与多情境RMB总表</a>
+      <a href="#income-table">免费产出、叠卡与限定周期表</a>
+      ${ERAS.map((e) => `<a href="#${e.id}">${escapeHtml(e.indexLabel)}：${escapeHtml(e.title)}</a>`).join('')}
+      <a href="#trends">核心趋势与革新总结</a>
+    </nav>
+
+    <section id="master-table">
+      <h2>一、全时期概率、期望抽数与多情境人民币成本总表</h2>
+      <p class="era-summary">先看抽数期望（单金 / 单UP / 0+1），再对比不同氪金方式下的0+1人民币成本。《阴阳师》主行按2023–2026现行旭华/瑶归·真全图鉴口径（145抽/450上限），非全图鉴（约360抽/800上限）及2016早期无保底详见下方专题对比表。</p>
+      <table>
+        <thead>
+          <tr>
+            <th>游戏 / 测算口径</th>
+            <th>基础与综合出率</th>
+            <th>保底机制</th>
+            <th>武器池规则</th>
+            <th>期望抽数 (金/UP/0+1)</th>
+            <th>单抽成本 (RMB)</th>
+            <th>0+1 多情境期望成本</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rateTableRows}
+        </tbody>
+      </table>
+    </section>
+
+    <section id="income-table">
+      <h2>二、免费产出、叠卡满配、卡池排期与限定进常驻总表</h2>
+      <p class="era-summary">对比零氪每周/每月攒抽量、小月卡增量、叠卡机制及满配张数上限、新卡池排期节奏，以及各游戏新角色属于真限定还是延迟加入常驻池。</p>
+      <table>
+        <thead>
+          <tr>
+            <th>游戏 / 测算口径</th>
+            <th>零氪免费产出</th>
+            <th>小月卡 / 攒1UP周期</th>
+            <th>叠卡满配与648满叠成本</th>
+            <th>卡池开放频率</th>
+            <th>限定体系与频率</th>
+            <th>限定 / 新卡进常驻规则</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${incomeTableRows}
+        </tbody>
+      </table>
+    </section>
+
+    ${eraSections}
+
+    <section id="trends">
+      <h2>十年演进四大核心趋势总结（2016–2026）</h2>
+      <div class="innovation-box">
+        <h4>1. 概率分布：从“无底几何黑盒”到“高度可控的软保底钟形曲线”</h4>
+        <p>早期《阴阳师》《FGO》依赖纯随机几何分布，方差极高；第二阶段《明日方舟》引入51抽线性软保底，第三阶段《原神》以74抽+6%陡坡将其标准化，使90%以上的出金落在可控区间。</p>
+        <h4>2. 武器池与叠卡上限：从“四件套混池/6+5重氪”到“100%不歪与免费剥离”</h4>
+        <p>早期《阴阳师》《碧蓝航线》可用黑蛋/布里实现1张本体毕业；第三阶段确立“1+6命座+精5专武”满配模式；第四阶段《鸣潮》支持副产物直换2链且专武不歪，《蓝色星原》则将角色与灵子全设为100%不歪并移出奇波宠物。</p>
+        <h4>3. 免费产出与限定周期：42天全限定紧缺模型遭遇“不歪自足”挑战</h4>
+        <p>第三阶段确立42天全限定不进常驻的高压模型，零氪约2个月才攒够1个UP期望；第四阶段《蓝色星原》以90抽全不歪把单UP期望降至55抽，使零氪月均约56抽基本实现“月均1UP”。</p>
+        <h4>4. 定价锚点与多情境价差：单抽面值锁死12.83元，实质降本靠机制</h4>
+        <p>常规648直充单抽价格锁定在12.83元（160代币/抽），但零散直充与首充双倍之间存在近2倍价差；结合月卡与月产出自足后，《蓝色星原》等不歪体系的补氪压力较标准米池大幅下降。</p>
+      </div>
+    </section>
+
+    <footer>
+      二游抽卡机制演进资料手册（2016–2026） · 供行业研究、玩家预算规划与机制对比参考。各游戏具体当期活动规则与礼包折扣以官方最新公告为准。
+    </footer>
+  </div>
+</body>
+</html>`;
+}
+
+export function downloadHandbookHtml() {
+  const html = generateStandaloneHandbookHtml();
+  const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = '二游抽卡机制演进资料手册_2016-2026.html';
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+}
