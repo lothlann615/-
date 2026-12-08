@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { ArrowUpRight } from 'lucide-react';
-import { ERAS, EraId, GACHA_GAMES, GachaGame } from '../data/gachaData';
+import { ERAS, EraId, GACHA_GAMES, GachaGame, ONMYOJI_HIDDEN_RULES } from '../data/gachaData';
 
 interface EraTimelineSectionProps {
   onSelectGame: (game: GachaGame) => void;
@@ -230,6 +230,31 @@ export const EraTimelineSection: React.FC<EraTimelineSectionProps> = ({ onSelect
                   ))}
                 </tbody>
               </table>
+            </div>
+
+            <div className="mt-6 pt-5 border-t border-[#E5DFD3]">
+              <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2 mb-4">
+                <h6 className="text-sm font-semibold text-[#1C1917]">
+                  延伸解析：《阴阳师》抽卡“潜规则”与网易系权重/锁卡机制边界
+                </h6>
+                <span className="text-[11px] text-[#78716C]">
+                  区分明面公示规则、灰盒工程实现与数值留存逻辑
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {ONMYOJI_HIDDEN_RULES.map((rule) => (
+                  <div key={rule.index} className="bg-white border border-[#E5DFD3] p-4">
+                    <div className="text-[11px] font-mono tabular-nums text-[#9A3412] font-medium mb-1">
+                      {rule.index} · {rule.layer}
+                    </div>
+                    <div className="text-sm font-semibold text-[#1C1917] mb-1.5">
+                      {rule.title}
+                    </div>
+                    <p className="text-xs text-[#44403C] leading-relaxed">{rule.summary}</p>
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
         )}

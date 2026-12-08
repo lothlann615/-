@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Download, Printer } from 'lucide-react';
+import { DdaMechanicsSection } from './components/DdaMechanicsSection';
 import { EraTimelineSection } from './components/EraTimelineSection';
 import { GameDossierModal } from './components/GameDossierModal';
 import { ProbabilityCurveLab } from './components/ProbabilityCurveLab';
@@ -8,14 +9,33 @@ import { TrendSynthesisSection } from './components/TrendSynthesisSection';
 import { GachaGame } from './data/gachaData';
 import { downloadHandbookHtml } from './utils/exportHandbookHtml';
 
+type PageTab = 'handbook' | 'dda';
+
 export default function App() {
+  const [activeTab, setActiveTab] = useState<PageTab>('handbook');
   const [selectedGame, setSelectedGame] = useState<GachaGame | null>(null);
   const [exportNotice, setExportNotice] = useState<string | null>(null);
 
   const handleExportHtml = () => {
     downloadHandbookHtml();
-    setExportNotice('已生成并下载独立 HTML 资料手册（支持离线阅读与打印存档）');
+    setExportNotice('已生成并下载独立 HTML 资料手册（含第一卷抽卡演进与第二卷 DDA 专题，支持离线阅读与打印）');
     window.setTimeout(() => setExportNotice(null), 4000);
+  };
+
+  const handleJumpToSection = (sectionId: string) => {
+    if (activeTab !== 'handbook') {
+      setActiveTab('handbook');
+      window.setTimeout(() => {
+        document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth' });
+      }, 30);
+    } else {
+      document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth' });
+    }
+  };
+
+  const handleOpenDdaTab = () => {
+    setActiveTab('dda');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   return (
@@ -32,38 +52,52 @@ export default function App() {
 
           <nav
             aria-label="手册章节导航"
-            className="hidden md:flex items-center gap-7 text-sm font-medium text-[#57534E]"
+            className="hidden md:flex items-center gap-6 text-sm font-medium text-[#57534E]"
           >
-            <a
-              href="#eras"
-              className="hover:text-[#1C1917] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
+            <button
+              type="button"
+              onClick={() => handleJumpToSection('eras')}
+              className="hover:text-[#1C1917] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               阶段演进
-            </a>
-            <a
-              href="#milestones"
-              className="hover:text-[#1C1917] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
+            </button>
+            <button
+              type="button"
+              onClick={() => handleJumpToSection('milestones')}
+              className="hover:text-[#1C1917] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               机制革新
-            </a>
-            <a
-              href="#curves"
-              className="hover:text-[#1C1917] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
+            </button>
+            <button
+              type="button"
+              onClick={() => handleJumpToSection('curves')}
+              className="hover:text-[#1C1917] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               概率曲线
-            </a>
-            <a
-              href="#cost-matrix"
-              className="hover:text-[#1C1917] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
+            </button>
+            <button
+              type="button"
+              onClick={() => handleJumpToSection('cost-matrix')}
+              className="hover:text-[#1C1917] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               成本总表
-            </a>
-            <a
-              href="#trends"
-              className="hover:text-[#1C1917] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
+            </button>
+            <button
+              type="button"
+              onClick={() => handleJumpToSection('trends')}
+              className="hover:text-[#1C1917] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               趋势总论
-            </a>
+            </button>
+            <button
+              type="button"
+              onClick={handleOpenDdaTab}
+              className={`hover:text-[#9A3412] underline-offset-4 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                activeTab === 'dda' ? 'text-[#9A3412] underline font-semibold' : 'hover:underline'
+              }`}
+            >
+              DDA 与锁卡专题
+            </button>
           </nav>
 
           <div className="shrink-0">
@@ -87,24 +121,52 @@ export default function App() {
       )}
 
       <main id="top" className="max-w-[1200px] mx-auto px-6">
-        {/* Archival Editorial Masthead Hero */}
-        <section className="pt-12 pb-14 border-b border-[#1C1917]">
-          <div className="text-xs tracking-[0.14em] uppercase text-[#57534E] mb-4">
-            二次元游戏商业化研究文献 · 2016 – 2026 · 资料手册第 1 版
-          </div>
+        {/* Volume Page Switcher (Desktop + Mobile) */}
+        <div className="pt-6 border-b border-[#E5DFD3] flex flex-wrap items-center gap-2 sm:gap-6 no-print">
+          <button
+            type="button"
+            onClick={() => setActiveTab('handbook')}
+            className={`pb-3 text-xs sm:text-sm font-medium border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
+              activeTab === 'handbook'
+                ? 'border-[#1C1917] text-[#1C1917] font-semibold'
+                : 'border-transparent text-[#78716C] hover:text-[#1C1917]'
+            }`}
+          >
+            第一卷 · 二游抽卡机制演进全史 (2016–2026)
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('dda')}
+            className={`pb-3 text-xs sm:text-sm font-medium border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
+              activeTab === 'dda'
+                ? 'border-[#9A3412] text-[#9A3412] font-semibold'
+                : 'border-transparent text-[#78716C] hover:text-[#1C1917]'
+            }`}
+          >
+            第二卷 · 专题：DDA 动态难度、EOMM 匹配与锁卡机制
+          </button>
+        </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
-            <div className="lg:col-span-8">
-              <h1 className="text-3xl sm:text-4xl lg:text-[44px] font-semibold text-[#1C1917] leading-[1.2] tracking-tight">
-                从《阴阳师》到《蓝色星原》：十年二游抽卡概率、保底机制与人民币定价演进全史
-              </h1>
-            </div>
-            <div className="lg:col-span-4">
-              <p className="text-[15px] text-[#44403C] leading-relaxed">
-                系统梳理四个历史阶段、十二款代表作的软硬保底模型、零氪周/月免费产出、卡池排期与进常驻规则，以及抽数期望与多情境人民币成本。
-              </p>
-            </div>
-          </div>
+        {activeTab === 'handbook' ? (
+          <>
+            {/* Archival Editorial Masthead Hero */}
+            <section className="pt-10 pb-14 border-b border-[#1C1917]">
+              <div className="text-xs tracking-[0.14em] uppercase text-[#57534E] mb-4">
+                二次元游戏商业化研究文献 · 2016 – 2026 · 资料手册第 1 版
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
+                <div className="lg:col-span-8">
+                  <h1 className="text-3xl sm:text-4xl lg:text-[44px] font-semibold text-[#1C1917] leading-[1.2] tracking-tight">
+                    从《阴阳师》到《蓝色星原》：十年二游抽卡概率、保底机制与人民币定价演进全史
+                  </h1>
+                </div>
+                <div className="lg:col-span-4">
+                  <p className="text-[15px] text-[#44403C] leading-relaxed">
+                    系统梳理四个历史阶段、十二款代表作的软硬保底模型、零氪周/月免费产出、卡池排期与进常驻规则，以及抽数期望与多情境人民币成本。
+                  </p>
+                </div>
+              </div>
 
           {/* 4-Column Landmark Summary Strip below Hero */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-6 mt-10 pt-8 border-t border-[#E5DFD3]">
@@ -239,6 +301,10 @@ export default function App() {
 
         {/* Section 05: Trends & Summary */}
         <TrendSynthesisSection />
+          </>
+        ) : (
+          <DdaMechanicsSection />
+        )}
       </main>
 
       {/* Editorial Footer */}

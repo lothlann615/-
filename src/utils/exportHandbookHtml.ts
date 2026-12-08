@@ -1,4 +1,4 @@
-import { ERAS, GACHA_GAMES } from '../data/gachaData';
+import { ERAS, GACHA_GAMES, ONMYOJI_HIDDEN_RULES } from '../data/gachaData';
 
 function escapeHtml(text: string): string {
   return text
@@ -97,6 +97,20 @@ export function generateStandaloneHandbookHtml(): string {
       })
       .join('');
 
+    const onmyojiRulesHtml =
+      era.id === 'era1'
+        ? `
+      <div class="innovation-box" style="margin-top: 20px;">
+        <h4>延伸解析：《阴阳师》抽卡“潜规则”与网易系权重/锁卡机制边界</h4>
+        <ul>
+          ${ONMYOJI_HIDDEN_RULES.map(
+            (r) =>
+              `<li><strong>${escapeHtml(r.index)} · ${escapeHtml(r.layer)}｜${escapeHtml(r.title)}：</strong>${escapeHtml(r.summary)}</li>`
+          ).join('')}
+        </ul>
+      </div>`
+        : '';
+
     return `
     <section id="${era.id}" class="era-section">
       <div class="era-kicker">${escapeHtml(era.indexLabel)} · ${escapeHtml(era.years)}</div>
@@ -113,6 +127,7 @@ export function generateStandaloneHandbookHtml(): string {
       <div class="games-grid">
         ${gamesHtml}
       </div>
+      ${onmyojiRulesHtml}
     </section>
   `;
   }).join('');
@@ -295,6 +310,7 @@ export function generateStandaloneHandbookHtml(): string {
       <a href="#income-table">免费产出、叠卡与限定周期表</a>
       ${ERAS.map((e) => `<a href="#${e.id}">${escapeHtml(e.indexLabel)}：${escapeHtml(e.title)}</a>`).join('')}
       <a href="#trends">核心趋势与革新总结</a>
+      <a href="#dda-special">专题：DDA、EOMM 与锁卡机制</a>
     </nav>
 
     <section id="master-table">
@@ -352,6 +368,19 @@ export function generateStandaloneHandbookHtml(): string {
         <p>第三阶段确立42天全限定不进常驻的高压模型，零氪约2个月才攒够1个UP期望；第四阶段《蓝色星原》以90抽全不歪把单UP期望降至55抽，使零氪月均约56抽基本实现“月均1UP”。</p>
         <h4>4. 定价锚点与多情境价差：单抽面值锁死12.83元，实质降本靠机制</h4>
         <p>常规648直充单抽价格锁定在12.83元（160代币/抽），但零散直充与首充双倍之间存在近2倍价差；结合月卡与月产出自足后，《蓝色星原》等不歪体系的补氪压力较标准米池大幅下降。</p>
+      </div>
+    </section>
+
+    <section id="dda-special">
+      <h2>专题：动态难度调整（DDA）、EOMM 匹配与抽卡“锁卡机制”解析</h2>
+      <p class="era-summary">从单机心流控制环（Flow）到商业网游留存优化，再到抽卡软保底的透明化演变，三者在控制论底层完全同源。</p>
+      <div class="innovation-box">
+        <h4>1. 经典单机心流闭环：《生化危机4》隐藏 Rank 与《求生之路》AI 导演</h4>
+        <p>早期 DDA 通过采集爆头率、受击失血量、团队血量/弹药等指标计算隐藏受挫度，实时调整敌方攻击欲望、刷怪节奏与补给权重（如连续受挫后提高木桶绿草药与缺口子弹掉落，或由 AI Director 触发“怜悯机制”投放医疗包），旨在将玩家留在心流窄带。</p>
+        <h4>2. 商业网游跃迁：从绝对公平（SBMM）到 EA EOMM 与网易伏羲 AI 体系</h4>
+        <p>EA 2017 年 EOMM 论文证明绝对公平的 50% 胜率并非留存最优解，系统会针对连败（L-L-L）流失拐点安排高胜率止损局；网易伏羲实验室进一步发表 OptMatch（KDD）、EnMatch（AAAI）、DL-DDA 与 MSDMT（IEEE CoG）等框架，将神经网络组合优化与“流失预测+付费倾向预测”结合。</p>
+        <h4>3. 与抽卡软保底的数学同源性及信任边界</h4>
+        <p>现代二游“74抽+6% / 51抽+2%”软保底本质上就是把防流失补偿写成公开透明的固定公式；而一旦出现与账号画像挂钩的隐形动态权重，便会引发“杀熟/锁卡”危机。这也是 2024–2026《蓝色星原》等产品以“90抽100%不歪”彻底去黑盒化的深层动因。</p>
       </div>
     </section>
 
