@@ -14,6 +14,12 @@ import {
   BUILDER_ERAS,
   BUILDER_GACHA_GAMES,
 } from '../data/builderGachaData';
+import {
+  HISTORICAL_PERIODS,
+  MONETIZATION_CATEGORIES,
+  PANORAMA_CROSS_INSIGHTS,
+  PANORAMA_REPRESENTATIVES,
+} from '../data/panoramaData';
 
 function escapeHtml(text: string): string {
   return text
@@ -275,6 +281,21 @@ export function generateStandaloneHandbookHtml(): string {
   `;
   }).join('');
 
+  const panoramaRows = PANORAMA_REPRESENTATIVES.map((g) => {
+    const cat = MONETIZATION_CATEGORIES.find((c) => c.id === g.category);
+    const period = HISTORICAL_PERIODS.find((p) => p.id === g.period);
+    return `
+    <tr>
+      <td><strong>${escapeHtml(cat?.shortTitle ?? '')}</strong><br><small>${escapeHtml(period?.years ?? '')} · ${escapeHtml(period?.label ?? '')}</small></td>
+      <td><strong>${escapeHtml(g.name)}</strong><br><small>${escapeHtml(g.releaseDate)} · ${escapeHtml(g.developer)}</small></td>
+      <td>${escapeHtml(g.baseRateSummary)}<br><small>${escapeHtml(g.pitySummary)}</small></td>
+      <td class="num">${escapeHtml(g.targetExperienceLabel)}<br><small>期望 <strong>${g.expectedPullsForCore} 抽</strong> · 硬封顶 ${g.hardCapPulls ? `${g.hardCapPulls} 抽` : '无硬上限'}</small></td>
+      <td class="num">常规 <strong>¥${g.coreTargetRmbStandard.toLocaleString()}</strong><br><small>礼包/直售 <strong>¥${g.coreTargetRmbOptimal.toLocaleString()}</strong></small></td>
+      <td class="num">月攒 ${g.freePullsMonthly} 抽 (${g.f2pMonthsToCore === 0 ? '零氪可齐' : `约${g.f2pMonthsToCore.toFixed(1)}月`})<br><small>主流年化 ¥${g.annualMainstreamRmb.toLocaleString()} / 满配 ¥${g.annualMaxCollectorRmb.toLocaleString()}</small></td>
+    </tr>
+  `;
+  }).join('');
+
   return `<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -416,6 +437,7 @@ export function generateStandaloneHandbookHtml(): string {
       <a href="#female-oriented">专题：广义女性向二游抽卡演进与对比</a>
       <a href="#idol-lineage">专题：日系偶像音游与育成天井系</a>
       <a href="#builder-skin">专题：建造制与皮肤外观变现系</a>
+      <a href="#panorama-compare">专题：四大商业模式横向大对比</a>
     </nav>
 
     <section id="master-table">
@@ -647,8 +669,46 @@ export function generateStandaloneHandbookHtml(): string {
       </div>
     </section>
 
+    <section id="panorama-compare">
+      <h2>专题：四大商业模式 × 三时期代表作全景横向大对比（2013–2026 · 12 款标杆）</h2>
+      <p class="era-summary">将二游核心变现拆解为【抽单角色】【角色+武器双池】【角色免费+皮肤】【抽套装/散件】四大赛道，各从 2013–2018、2019–2022、2023–2026 三个历史时期甄选 1 款标杆作横比核心目标抽数、礼包 vs 648 实付、零氪攒抽与年化消费。</p>
+      <div class="innovation-box">
+        <h4>一、四大商业模式定义与核心盈利引擎</h4>
+        <ul>
+          ${MONETIZATION_CATEGORIES.map(
+            (c) =>
+              `<li><strong>${escapeHtml(c.fullTitle)}：</strong>${escapeHtml(c.coreRevenueEngine)}。目标毕业口径：${escapeHtml(c.targetDefinition)}。</li>`
+          ).join('')}
+        </ul>
+      </div>
+      <h3>二、四大商业模式 × 三时期（4 × 3 = 12 款代表作）全景对照表</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>商业模式 / 历史时期</th>
+            <th>时期代表作</th>
+            <th>出率与保底机制</th>
+            <th>核心目标与期望抽数</th>
+            <th>常规 vs 最优实付</th>
+            <th>月免费攒抽与年度消费</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${panoramaRows}
+        </tbody>
+      </table>
+      <div class="innovation-box">
+        <h4>三、跨赛道对比的四大结构性洞察</h4>
+        <ul>
+          ${PANORAMA_CROSS_INSIGHTS.map(
+            (d) => `<li><strong>${escapeHtml(d.index)}. ${escapeHtml(d.title)}：</strong>${escapeHtml(d.body)}</li>`
+          ).join('')}
+        </ul>
+      </div>
+    </section>
+
     <footer>
-      二游抽卡机制演进资料手册（2016–2026） · 供行业研究、玩家预算规划与机制对比参考。各游戏具体当期活动规则与礼包折扣以官方最新公告为准。
+      二游抽卡机制演进资料手册（2013–2026） · 供行业研究、玩家预算规划与机制对比参考。各游戏具体当期活动规则与礼包折扣以官方最新公告为准。
     </footer>
   </div>
 </body>

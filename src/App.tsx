@@ -6,13 +6,14 @@ import { EraTimelineSection } from './components/EraTimelineSection';
 import { FemaleOrientedSection } from './components/FemaleOrientedSection';
 import { GameDossierModal } from './components/GameDossierModal';
 import { IdolLineageSection } from './components/IdolLineageSection';
+import { PanoramaCompareSection } from './components/PanoramaCompareSection';
 import { ProbabilityCurveLab } from './components/ProbabilityCurveLab';
 import { RmbCostMatrix } from './components/RmbCostMatrix';
 import { TrendSynthesisSection } from './components/TrendSynthesisSection';
 import { GachaGame } from './data/gachaData';
 import { downloadHandbookHtml } from './utils/exportHandbookHtml';
 
-type PageTab = 'handbook' | 'dda' | 'female' | 'idol' | 'builder';
+type PageTab = 'handbook' | 'dda' | 'female' | 'idol' | 'builder' | 'panorama';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<PageTab>('handbook');
@@ -21,7 +22,7 @@ export default function App() {
 
   const handleExportHtml = () => {
     downloadHandbookHtml();
-    setExportNotice('已生成并下载独立 HTML 资料手册（含全部五卷演进史与专题对比表，支持离线阅读与打印）');
+    setExportNotice('已生成并下载独立 HTML 资料手册（含全部六卷演进史与专题对比表，支持离线阅读与打印）');
     window.setTimeout(() => setExportNotice(null), 4000);
   };
 
@@ -56,6 +57,11 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const handleOpenPanoramaTab = () => {
+    setActiveTab('panorama');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   return (
     <div className="min-h-screen bg-[#F7F4EE] text-[#1C1917]">
       {/* Strict 3-Zone Top Bar Contract */}
@@ -70,7 +76,7 @@ export default function App() {
 
           <nav
             aria-label="手册章节导航"
-            className="hidden lg:flex items-center gap-3.5 xl:gap-5 text-[13px] font-medium text-[#57534E]"
+            className="hidden lg:flex items-center gap-3 xl:gap-4 text-xs xl:text-[13px] font-medium text-[#57534E]"
           >
             <button
               type="button"
@@ -141,7 +147,16 @@ export default function App() {
                 activeTab === 'builder' ? 'text-[#9A3412] underline font-semibold' : 'hover:underline'
               }`}
             >
-              建造与皮肤
+              建造皮肤
+            </button>
+            <button
+              type="button"
+              onClick={handleOpenPanoramaTab}
+              className={`hover:text-[#6D28D9] underline-offset-4 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                activeTab === 'panorama' ? 'text-[#6D28D9] underline font-semibold' : 'hover:underline'
+              }`}
+            >
+              模式大对比
             </button>
           </nav>
 
@@ -222,6 +237,17 @@ export default function App() {
             }`}
           >
             第五卷 · 专题：建造制与皮肤外观变现系
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('panorama')}
+            className={`pb-3 text-xs sm:text-sm font-medium border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
+              activeTab === 'panorama'
+                ? 'border-[#6D28D9] text-[#6D28D9] font-semibold'
+                : 'border-transparent text-[#78716C] hover:text-[#1C1917]'
+            }`}
+          >
+            第六卷 · 横向大对比：四大商业模式 × 三时期代表作
           </button>
         </div>
 
@@ -386,8 +412,10 @@ export default function App() {
           <FemaleOrientedSection />
         ) : activeTab === 'idol' ? (
           <IdolLineageSection />
-        ) : (
+        ) : activeTab === 'builder' ? (
           <BuilderSkinSection />
+        ) : (
+          <PanoramaCompareSection />
         )}
       </main>
 
