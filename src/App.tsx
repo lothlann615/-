@@ -4,13 +4,14 @@ import { DdaMechanicsSection } from './components/DdaMechanicsSection';
 import { EraTimelineSection } from './components/EraTimelineSection';
 import { FemaleOrientedSection } from './components/FemaleOrientedSection';
 import { GameDossierModal } from './components/GameDossierModal';
+import { IdolLineageSection } from './components/IdolLineageSection';
 import { ProbabilityCurveLab } from './components/ProbabilityCurveLab';
 import { RmbCostMatrix } from './components/RmbCostMatrix';
 import { TrendSynthesisSection } from './components/TrendSynthesisSection';
 import { GachaGame } from './data/gachaData';
 import { downloadHandbookHtml } from './utils/exportHandbookHtml';
 
-type PageTab = 'handbook' | 'dda' | 'female';
+type PageTab = 'handbook' | 'dda' | 'female' | 'idol';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<PageTab>('handbook');
@@ -19,7 +20,7 @@ export default function App() {
 
   const handleExportHtml = () => {
     downloadHandbookHtml();
-    setExportNotice('已生成并下载独立 HTML 资料手册（含全三卷演进史与专题对比表，支持离线阅读与打印）');
+    setExportNotice('已生成并下载独立 HTML 资料手册（含全部四卷演进史与专题对比表，支持离线阅读与打印）');
     window.setTimeout(() => setExportNotice(null), 4000);
   };
 
@@ -44,11 +45,16 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const handleOpenIdolTab = () => {
+    setActiveTab('idol');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   return (
     <div className="min-h-screen bg-[#F7F4EE] text-[#1C1917]">
       {/* Strict 3-Zone Top Bar Contract */}
       <header className="sticky top-0 z-30 bg-[#F7F4EE]/95 backdrop-blur-xs border-b border-[#E5DFD3] no-print">
-        <div className="max-w-[1200px] mx-auto px-6 h-14 flex items-center justify-between gap-4 lg:gap-6">
+        <div className="max-w-[1200px] mx-auto px-6 h-14 flex items-center justify-between gap-4">
           <a
             href="#top"
             className="text-lg font-serif font-semibold tracking-tight text-[#1C1917] whitespace-nowrap shrink-0"
@@ -65,21 +71,21 @@ export default function App() {
               onClick={() => handleJumpToSection('eras')}
               className="hover:text-[#1C1917] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
-              阶段演进
+              阶段
             </button>
             <button
               type="button"
               onClick={() => handleJumpToSection('milestones')}
               className="hover:text-[#1C1917] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
-              机制革新
+              机制
             </button>
             <button
               type="button"
               onClick={() => handleJumpToSection('curves')}
               className="hover:text-[#1C1917] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
-              概率曲线
+              曲线
             </button>
             <button
               type="button"
@@ -93,7 +99,7 @@ export default function App() {
               onClick={() => handleJumpToSection('trends')}
               className="hover:text-[#1C1917] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
-              趋势总论
+              趋势
             </button>
             <button
               type="button"
@@ -102,7 +108,7 @@ export default function App() {
                 activeTab === 'dda' ? 'text-[#9A3412] underline font-semibold' : 'hover:underline'
               }`}
             >
-              DDA 与锁卡专题
+              DDA与锁卡
             </button>
             <button
               type="button"
@@ -111,7 +117,16 @@ export default function App() {
                 activeTab === 'female' ? 'text-[#1E3A8A] underline font-semibold' : 'hover:underline'
               }`}
             >
-              女性向抽卡专题
+              女性向专题
+            </button>
+            <button
+              type="button"
+              onClick={handleOpenIdolTab}
+              className={`hover:text-[#14532D] underline-offset-4 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                activeTab === 'idol' ? 'text-[#14532D] underline font-semibold' : 'hover:underline'
+              }`}
+            >
+              偶像与赛马娘
             </button>
           </nav>
 
@@ -170,6 +185,17 @@ export default function App() {
             }`}
           >
             第三卷 · 专题：广义女性向二游抽卡演进与对比
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('idol')}
+            className={`pb-3 text-xs sm:text-sm font-medium border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
+              activeTab === 'idol'
+                ? 'border-[#14532D] text-[#14532D] font-semibold'
+                : 'border-transparent text-[#78716C] hover:text-[#1C1917]'
+            }`}
+          >
+            第四卷 · 专题：日系偶像音游与育成天井系
           </button>
         </div>
 
@@ -330,8 +356,10 @@ export default function App() {
           </>
         ) : activeTab === 'dda' ? (
           <DdaMechanicsSection />
-        ) : (
+        ) : activeTab === 'female' ? (
           <FemaleOrientedSection />
+        ) : (
+          <IdolLineageSection />
         )}
       </main>
 

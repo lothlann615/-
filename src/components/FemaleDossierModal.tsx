@@ -24,6 +24,10 @@ export const FemaleDossierModal: React.FC<FemaleDossierModalProps> = ({ game, on
   const fullRmb648 = Math.round(game.expectedFullBuildPulls * game.rmbPerPull648);
   const fullRmbPack = Math.round(game.expectedFullBuildPulls * game.rmbPerPullPack);
   const monthsToTarget = (game.expectedTargetPulls / Math.max(1, game.freePullsMonthly)).toFixed(1);
+  const oshiCycleFree = Math.round((game.freePullsMonthly * game.oshiCycleDays) / 30);
+  const oshiCyclePass = Math.round(
+    ((game.freePullsMonthly + game.monthlyPassBonusPulls) * game.oshiCycleDays) / 30
+  );
 
   return (
     <div
@@ -120,9 +124,18 @@ export const FemaleDossierModal: React.FC<FemaleDossierModalProps> = ({ game, on
               <dd className="sm:col-span-9 text-[#1C1917]">{game.freeIncomeSummary}</dd>
             </div>
             <div className="py-3 grid grid-cols-1 sm:grid-cols-12 gap-2">
-              <dt className="sm:col-span-3 font-semibold text-[#57534E]">卡池周期与上新节奏</dt>
+              <dt className="sm:col-span-3 font-semibold text-[#57534E]">全服卡池周期与上新节奏</dt>
               <dd className="sm:col-span-9 text-[#1C1917]">
                 {game.bannerCycleLabel}（{game.newCardPace}）
+              </dd>
+            </div>
+            <div className="py-3 grid grid-cols-1 sm:grid-cols-12 gap-2">
+              <dt className="sm:col-span-3 font-semibold text-[#57534E]">单推平均周期与自产覆盖</dt>
+              <dd className="sm:col-span-9 text-[#1C1917]">
+                <span className="font-semibold text-[#1E3A8A]">约 {game.oshiCycleDays} 天</span>（{game.oshiCycleLabel}）
+                <span className="text-[#57534E] font-mono tabular-nums ml-1.5">
+                  · 单推轮替期零氪自产 ≈ {oshiCycleFree} 抽 / 月卡党 ≈ {oshiCyclePass} 抽（对比目标 {game.expectedTargetPulls} 抽）
+                </span>
               </dd>
             </div>
             <div className="py-3 grid grid-cols-1 sm:grid-cols-12 gap-2">

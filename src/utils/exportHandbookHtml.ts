@@ -4,6 +4,11 @@ import {
   FEMALE_ERAS,
   FEMALE_GACHA_GAMES,
 } from '../data/femaleGachaData';
+import {
+  IDOL_CORE_DIFFERENCES,
+  IDOL_ERAS,
+  IDOL_GACHA_GAMES,
+} from '../data/idolGachaData';
 
 function escapeHtml(text: string): string {
   return text
@@ -196,12 +201,46 @@ export function generateStandaloneHandbookHtml(): string {
 
   const femaleCycleRows = FEMALE_GACHA_GAMES.map((g) => {
     const cycleIncome = Math.round((g.freePullsMonthly * g.bannerCycleDays) / 30);
+    const oshiIncome = Math.round((g.freePullsMonthly * g.oshiCycleDays) / 30);
     const monthsToTarget = (g.expectedTargetPulls / Math.max(1, g.freePullsMonthly)).toFixed(1);
     return `
     <tr>
       <td><strong>${escapeHtml(g.name)}</strong><br><small>${escapeHtml(g.genreLabel)}</small></td>
       <td class="num"><strong>${g.freePullsMonthly} 抽/月</strong><br><small>${g.freePullsWeekly} 抽/周 · 月卡+${g.monthlyPassBonusPulls}抽</small></td>
-      <td>${escapeHtml(g.bannerCycleLabel)}<br><small>${g.bannerCycleDays}天期零氪≈${cycleIncome}抽 · 攒1目标需${monthsToTarget}月</small></td>
+      <td>${escapeHtml(g.bannerCycleLabel)}<br><small>${g.bannerCycleDays}天全服≈${cycleIncome}抽 · 攒1目标需${monthsToTarget}月</small></td>
+      <td><strong>约 ${g.oshiCycleDays} 天</strong><br><small>${escapeHtml(g.oshiCycleLabel)} · 单推期零氪≈${oshiIncome}抽</small></td>
+      <td><strong>${escapeHtml(g.limitedType)}</strong><br><small>${escapeHtml(g.standardEntryRule)}</small></td>
+    </tr>
+  `;
+  }).join('');
+
+  const idolCostRows = IDOL_GACHA_GAMES.map((g) => {
+    const upReg = Math.round(g.expectedTargetPulls * g.rmbPerPullRegular);
+    const sparkReg = g.sparkPulls ? Math.round(g.sparkPulls * g.rmbPerPullRegular) : null;
+    const fullReg = Math.round(g.expectedFullBuildPulls * g.rmbPerPullRegular);
+    return `
+    <tr>
+      <td><strong>${escapeHtml(g.name)}</strong><br><small>${escapeHtml(g.releaseDate)} · ${escapeHtml(g.genreLabel)}</small></td>
+      <td class="num">总 ${g.baseRatePct}%${g.fesRatePct ? ` (Fes ${g.fesRatePct}%)` : ''}<br><small>单UP仅 ${g.singleUpRatePct}%</small></td>
+      <td>${escapeHtml(g.pityType)}<br><small>${escapeHtml(g.ticketCurrency)}</small></td>
+      <td class="num">金 ${g.expectedSingleGoldPulls} / <strong>${g.expectedTargetPulls} 抽</strong><br><small>${g.sparkPulls ? `${g.sparkPulls}井` : '早期无井'} · 满配 ${g.expectedFullBuildPulls}抽</small></td>
+      <td class="num">常规 ¥${g.rmbPerPullRegular.toFixed(1)}<br><small>有偿每日 ¥${g.rmbPerPullPaidDaily.toFixed(1)} · 福袋 ¥${g.rmbPerPullBag.toFixed(1)}</small></td>
+      <td class="num"><strong>¥${upReg.toLocaleString()}</strong>${sparkReg ? ` (吃井 ¥${sparkReg.toLocaleString()})` : ''}<br><small>满破/4破 ¥${fullReg.toLocaleString()}</small></td>
+    </tr>
+  `;
+  }).join('');
+
+  const idolCycleRows = IDOL_GACHA_GAMES.map((g) => {
+    const sparkCount = g.sparkPulls ?? g.expectedTargetPulls;
+    const cycleIncome = Math.round((g.freePullsMonthly * g.bannerCycleDays) / 30);
+    const oshiIncome = Math.round((g.freePullsMonthly * g.oshiCycleDays) / 30);
+    const monthsSpark = (sparkCount / Math.max(1, g.freePullsMonthly)).toFixed(1);
+    return `
+    <tr>
+      <td><strong>${escapeHtml(g.name)}</strong><br><small>${escapeHtml(g.genreLabel)}</small></td>
+      <td class="num"><strong>${g.freePullsMonthly} 抽/月</strong><br><small>${g.freePullsWeekly} 抽/周 · 月卡+${g.monthlyPassBonusPulls}抽</small></td>
+      <td>${escapeHtml(g.bannerCycleLabel)}<br><small>${g.bannerCycleDays}天期零氪≈${cycleIncome}抽 · 攒1井需${monthsSpark}月</small></td>
+      <td><strong>约 ${g.oshiCycleDays} 天</strong><br><small>${escapeHtml(g.oshiCycleLabel)} · 单推期零氪≈${oshiIncome}抽</small></td>
       <td><strong>${escapeHtml(g.limitedType)}</strong><br><small>${escapeHtml(g.standardEntryRule)}</small></td>
     </tr>
   `;
@@ -346,6 +385,7 @@ export function generateStandaloneHandbookHtml(): string {
       <a href="#trends">核心趋势与革新总结</a>
       <a href="#dda-special">专题：DDA、EOMM 与锁卡机制</a>
       <a href="#female-oriented">专题：广义女性向二游抽卡演进与对比</a>
+      <a href="#idol-lineage">专题：日系偶像音游与育成天井系</a>
     </nav>
 
     <section id="master-table">
@@ -447,13 +487,14 @@ export function generateStandaloneHandbookHtml(): string {
           ${femaleCostRows}
         </tbody>
       </table>
-      <h3>三、女性向详细周期性、免费产出与进常驻/复刻总表</h3>
+      <h3>三、女性向详细周期性、单推轮替与进常驻/复刻总表</h3>
       <table>
         <thead>
           <tr>
             <th>作品</th>
             <th>零氪周/月产出与月卡增幅</th>
-            <th>卡池开放天数周期与自产估算</th>
+            <th>全服卡池周期与自产估算</th>
+            <th>单推平均周期与等待期自产</th>
             <th>限定类型与进常驻/复刻规则</th>
           </tr>
         </thead>
@@ -465,6 +506,59 @@ export function generateStandaloneHandbookHtml(): string {
         <h4>四、与同期泛向/男性向二游对比的四大结构性差异</h4>
         <ul>
           ${FEMALE_CORE_DIFFERENCES.map(
+            (d) => `<li><strong>${escapeHtml(d.index)}. ${escapeHtml(d.title)}：</strong>${escapeHtml(d.body)}</li>`
+          ).join('')}
+        </ul>
+      </div>
+    </section>
+
+    <section id="idol-lineage">
+      <h2>专题：日系偶像音游与育成天井系抽卡演进（2013–2026 · 8 款代表作）</h2>
+      <p class="era-summary">独立于国产米池与国乙之外的第三大商业化分支：高表面出率（3%–6%）配极低单 UP（0.4%–0.75%）与无软保底 200/300 天井；依靠有偿每日半价单抽、7–14 天短周期与全/90天入常驻运转，并分化出“音游1张毕业”与“育成支援卡5张4破”两极深度。</p>
+      <div class="innovation-box">
+        <h4>一、三阶段演进与同期二游横比</h4>
+        <ul>
+          ${IDOL_ERAS.map(
+            (e) =>
+              `<li><strong>${escapeHtml(e.indexLabel)}（${escapeHtml(e.period)} · ${escapeHtml(e.representatives)}）：</strong>${escapeHtml(e.summary)}</li>`
+          ).join('')}
+        </ul>
+      </div>
+      <h3>二、八款日系偶像/育成系代表作概率、单 UP 占率与吃井成本总表</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>代表作品 / 谱系</th>
+            <th>总率 / Fes · 单UP占率</th>
+            <th>天井 / 缩井与双卡规则</th>
+            <th>期望 (金 / UP / 井)</th>
+            <th>单抽直充 vs 有偿每日/福袋</th>
+            <th>单UP / 吃井 / 满破成本</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${idolCostRows}
+        </tbody>
+      </table>
+      <h3>三、日系偶像与育成系周期性、单推轮替与进常驻总表</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>作品</th>
+            <th>零氪周/月产出与月卡</th>
+            <th>全服活动期与攒井周期</th>
+            <th>单推平均轮替与等待期自产</th>
+            <th>限定 / Fes 与进常驻规则</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${idolCycleRows}
+        </tbody>
+      </table>
+      <div class="innovation-box">
+        <h4>四、与泛向二游及国乙对比的四大结构性特征</h4>
+        <ul>
+          ${IDOL_CORE_DIFFERENCES.map(
             (d) => `<li><strong>${escapeHtml(d.index)}. ${escapeHtml(d.title)}：</strong>${escapeHtml(d.body)}</li>`
           ).join('')}
         </ul>

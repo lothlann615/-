@@ -10,6 +10,8 @@ interface FemaleCostMatrixProps {
   onSelectGame: (game: FemaleGachaGame) => void;
 }
 
+type FemalePullChartMode = 'oshi_cycle' | 'server_cycle' | 'pulls_tier' | 'f2p_months';
+
 const SCENARIO_LABELS: Record<
   FemalePricingScenario,
   { title: string; subtitle: string; badge: string }
@@ -50,16 +52,27 @@ function getPricePerPull(g: FemaleGachaGame, scenario: FemalePricingScenario): n
   }
 }
 
+function getEffectiveCap(g: FemaleGachaGame): number {
+  if (g.id === 'lads') return 140;
+  if (g.id === 'light_and_night') return 140;
+  if (g.id === 'for_all_time') return 160;
+  if (g.id === 'huayishan') return 160;
+  if (g.id === 'beyond_the_world') return 140;
+  if (g.id === 'ruyuan') return 80;
+  return g.hardPityPulls ?? 180;
+}
+
 export const FemaleCostMatrix: React.FC<FemaleCostMatrixProps> = ({ onSelectGame }) => {
   const [genreFilter, setGenreFilter] = useState<FemaleGenreFilter>('all');
   const [scenario, setScenario] = useState<FemalePricingScenario>('pack');
-  const [chartMode, setChartMode] = useState<'target_vs_full' | 'cycle_income'>('target_vs_full');
+  const [pullChartMode, setPullChartMode] = useState<FemalePullChartMode>('oshi_cycle');
 
   // Budget simulator state
   const [calcGameId, setCalcGameId] = useState<string>('lads');
   const [calcTargetTier, setCalcTargetTier] = useState<'single' | 'full'>('single');
   const [calcSavedPulls, setCalcSavedPulls] = useState<number>(40);
   const [calcUseMonthlyPass, setCalcUseMonthlyPass] = useState<boolean>(true);
+  const [calcIncludeOshiCycle, setCalcIncludeOshiCycle] = useState<boolean>(true);
 
   const filteredGames = useMemo(
     () =>
@@ -74,36 +87,71 @@ export const FemaleCostMatrix: React.FC<FemaleCostMatrixProps> = ({ onSelectGame
     [calcGameId]
   );
 
+  const calcMonthlyGain =
+    calcGame.freePullsMonthly + (calcUseMonthlyPass ? calcGame.monthlyPassBonusPulls : 0);
+  const calcOshiCycleFree = Math.round((calcMonthlyGain * calcGame.oshiCycleDays) / 30);
   const calcNeededPulls =
     calcTargetTier === 'single' ? calcGame.expectedTargetPulls : calcGame.expectedFullBuildPulls;
-  const calcGapPulls = Math.max(0, calcNeededPulls - calcSavedPulls);
+  const effectiveAvailablePulls =
+    calcSavedPulls + (calcIncludeOshiCycle ? calcOshiCycleFree : 0);
+  const calcGapPulls = Math.max(0, calcNeededPulls - effectiveAvailablePulls);
   const calcUnitPrice = getPricePerPull(calcGame, scenario);
   const calcGapRmbSelected = Math.round(calcGapPulls * calcUnitPrice);
   const calcGapRmbDirect = Math.round(calcGapPulls * calcGame.rmbPerPullDirect);
-  const calcMonthlyGain =
-    calcGame.freePullsMonthly + (calcUseMonthlyPass ? calcGame.monthlyPassBonusPulls : 0);
-  const calcMonthsToSave = (calcGapPulls / Math.max(1, calcMonthlyGain)).toFixed(1);
+  const calcMonthsToSave = (
+    Math.max(0, calcNeededPulls - calcSavedPulls) / Math.max(1, calcMonthlyGain)
+  ).toFixed(1);
+
+  const maxPullScale = useMemo(() => {
+    return Math.max(
+      ...filteredGames.map((g) =>
+        Math.max(
+          getEffectiveCap(g),
+          Math.round(
+            ((g.freePullsMonthly + g.monthlyPassBonusPulls) * g.oshiCycleDays) / 30
+          )
+        )
+      ),
+      300
+    );
+  }, [filteredGames]);
+
+  const maxFullTierPulls = useMemo(
+    () => Math.max(...filteredGames.map((g) => g.expectedFullBuildPulls), 400),
+    [filteredGames]
+  );
+
+  const maxMonthsScale = useMemo(
+    () =>
+      Math.max(
+        ...filteredGames.map((g) => g.expectedTargetPulls / Math.max(1, g.freePullsMonthly)),
+        5
+      ),
+    [filteredGames]
+  );
 
   const maxFullBuildRmb = useMemo(() => {
     return Math.max(
-      ...filteredGames.map((g) => Math.round(g.expectedFullBuildPulls * getPricePerPull(g, scenario))),
-      1
+      ...filteredGames.map((g) =>
+        Math.round(g.expectedFullBuildPulls * getPricePerPull(g, scenario))
+      ),
+      100
     );
   }, [filteredGames, scenario]);
 
   return (
-    <section id="female-cost-matrix" className="py-12 border-b border-[#E5DFD3] space-y-12">
+    <section id="female-cost-matrix" className="py-12 border-b border-[#E5DFD3] space-y-10">
       {/* Header & Filter Controls */}
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
         <div>
           <p className="text-xs tracking-[0.14em] uppercase text-[#57534E] mb-2">
-            三、十四款女性向代表作成本总表、完整周期性与试算模型
+            三、十四款女性向代表作成本总表、单推周期对比与试算模型
           </p>
           <h3 className="text-2xl font-semibold text-[#1C1917]">
-            概率期望、四情境 RMB 成本、卡池周期与进常驻对照总表
+            概率期望、四情境 RMB 成本、全服 vs 单推周期与进常驻对照总表
           </h3>
           <p className="text-sm text-[#44403C] mt-1.5 max-w-2xl">
-            女性向二游最显著的财务特征是“原价高企但限时礼包低至 2.5–4 折”。切换下方充值口径即可看到从“零散硬氪”到“礼包+月卡实付”最高 4 倍的真实成本差。点击任意行可查看单作深度档案。
+            乙女与多偶像游戏的关键生存逻辑在于“单推跳池”：虽然全服每 14–21 天换池，但聚焦单男主的实际下池周期约 42–48 天（《ES2》约 135 天）。点击任意表格行可查看单作深度档案。
           </p>
         </div>
 
@@ -214,7 +262,7 @@ export const FemaleCostMatrix: React.FC<FemaleCostMatrixProps> = ({ onSelectGame
                     <td className="py-3.5 px-4 align-top text-[#44403C] max-w-[210px]">
                       <div className="font-medium text-[#1C1917]">{g.pityType}</div>
                       <div className="text-[11px] text-[#78716C] mt-0.5">
-                        {g.hardPityPulls ? `封顶 ${g.hardPityPulls} 抽` : '无固定上限'}
+                        {g.hardPityPulls ? `单阶/齐套封顶 ${g.hardPityPulls} 抽` : '无固定上限'}
                       </div>
                     </td>
                     <td className="py-3.5 px-4 align-top font-mono tabular-nums whitespace-nowrap">
@@ -260,28 +308,28 @@ export const FemaleCostMatrix: React.FC<FemaleCostMatrixProps> = ({ onSelectGame
         </div>
       </div>
 
-      {/* Table 2: Detailed Cadence, Weekly/Monthly Income & Standard Pool Entry */}
+      {/* Table 2: Detailed Cadence, Single-Oshi Cycle & Standard Pool Entry */}
       <div>
         <div className="mb-3">
           <h4 className="text-lg font-semibold text-[#1C1917]">
-            表 2：女性向详细周期性总表 — 周/月零氪产出、卡池排期频率与进常驻/复刻规则
+            表 2：女性向详细周期性总表 — 周/月零氪产出、单推平均本命周期与进常驻/复刻规则
           </h4>
           <p className="text-xs text-[#57534E] mt-1">
-            将每月零氪/月卡抽数折算到单期卡池天数周期内，直观评估“单推零氪党能否在不花钱情况下追平单推更新节奏”。
+            同时核算「全服每次池周期（14–28天）」与「单推只追本命男主/核心大阁平均周期（42–135天）」，展现乙游单推党与换装党迥异的资源囤积余裕。
           </p>
         </div>
 
         <div className="bg-white border border-[#E5DFD3] overflow-x-auto">
-          <table className="w-full text-left border-collapse text-sm min-w-[1060px]">
+          <table className="w-full text-left border-collapse text-sm min-w-[1100px]">
             <thead>
               <tr className="border-b border-[#E5DFD3] bg-[#FBF9F5] text-xs font-semibold text-[#57534E]">
                 <th className="py-3.5 px-4">作品</th>
                 <th className="py-3.5 px-4">零氪周 / 月免费产出</th>
-                <th className="py-3.5 px-4">月卡增幅与攒 1 目标周期</th>
-                <th className="py-3.5 px-4">卡池开放周期与上新密度</th>
-                <th className="py-3.5 px-4">单期卡池内免费自产</th>
-                <th className="py-3.5 px-4">限定体系分类</th>
-                <th className="py-3.5 px-4">进常驻 / 复刻时间规则</th>
+                <th className="py-3.5 px-4">月卡增幅与攒 1 目标耗时</th>
+                <th className="py-3.5 px-4">全服卡池开放周期</th>
+                <th className="py-3.5 px-4">单推平均周期（本命轮替）</th>
+                <th className="py-3.5 px-4">单推周期内自产 vs 目标</th>
+                <th className="py-3.5 px-4">限定与进常驻 / 复刻规则</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#ECE7DD] text-xs leading-relaxed">
@@ -290,9 +338,15 @@ export const FemaleCostMatrix: React.FC<FemaleCostMatrixProps> = ({ onSelectGame
                 const monthsPass = (
                   g.expectedTargetPulls / Math.max(1, g.freePullsMonthly + g.monthlyPassBonusPulls)
                 ).toFixed(1);
-                const cycleIncomeF2p = Math.round((g.freePullsMonthly * g.bannerCycleDays) / 30);
-                const cycleIncomePass = Math.round(
-                  ((g.freePullsMonthly + g.monthlyPassBonusPulls) * g.bannerCycleDays) / 30
+                const oshiF2p = Math.round((g.freePullsMonthly * g.oshiCycleDays) / 30);
+                const oshiPass = Math.round(
+                  ((g.freePullsMonthly + g.monthlyPassBonusPulls) * g.oshiCycleDays) / 30
+                );
+                const oshiCoverF2p = Math.round(
+                  (oshiF2p / Math.max(1, g.expectedTargetPulls)) * 100
+                );
+                const oshiCoverPass = Math.round(
+                  (oshiPass / Math.max(1, g.expectedTargetPulls)) * 100
                 );
                 return (
                   <tr
@@ -318,26 +372,30 @@ export const FemaleCostMatrix: React.FC<FemaleCostMatrixProps> = ({ onSelectGame
                         {g.freePullsMonthly + g.monthlyPassBonusPulls} 抽/月）
                       </div>
                       <div className="text-[11px] text-[#57534E] mt-0.5">
-                        攒1目标：零氪 {monthsF2p}月 · 月卡 {monthsPass}月
+                        零氪 {monthsF2p}月 · 月卡 {monthsPass}月
                       </div>
                     </td>
-                    <td className="py-3.5 px-4 align-top max-w-[205px]">
+                    <td className="py-3.5 px-4 align-top max-w-[190px]">
                       <div className="font-medium text-[#1C1917]">{g.bannerCycleLabel}</div>
                       <div className="text-[11px] text-[#78716C] mt-0.5">{g.newCardPace}</div>
                     </td>
+                    <td className="py-3.5 px-4 align-top whitespace-nowrap">
+                      <div className="font-mono tabular-nums font-semibold text-[#1E3A8A]">
+                        平均 {g.oshiCycleDays} 天 / 期
+                      </div>
+                      <div className="text-[11px] text-[#57534E] mt-0.5">{g.oshiCycleLabel}</div>
+                    </td>
                     <td className="py-3.5 px-4 align-top font-mono tabular-nums whitespace-nowrap">
-                      <div className="font-semibold text-[#1E3A8A]">
-                        {g.bannerCycleDays}天期 ≈ {cycleIncomeF2p} 抽
+                      <div className="font-semibold text-[#14532D]">
+                        零氪 {oshiF2p}抽（覆{oshiCoverF2p}%）
                       </div>
-                      <div className="text-[11px] text-[#78716C] mt-0.5">
-                        月卡党单期 ≈ {cycleIncomePass} 抽（目标 {g.expectedTargetPulls} 抽）
+                      <div className="text-[11px] text-[#1E3A8A] mt-0.5">
+                        月卡 {oshiPass}抽（覆{oshiCoverPass}%）
                       </div>
                     </td>
-                    <td className="py-3.5 px-4 align-top max-w-[175px]">
-                      <span className="font-medium text-[#9A3412]">{g.limitedType}</span>
-                    </td>
-                    <td className="py-3.5 px-4 align-top text-[#44403C] max-w-[250px]">
-                      {g.standardEntryRule}
+                    <td className="py-3.5 px-4 align-top text-[#44403C] max-w-[235px]">
+                      <div className="font-medium text-[#9A3412]">{g.limitedType}</div>
+                      <div className="text-[11px] mt-0.5">{g.standardEntryRule}</div>
                     </td>
                   </tr>
                 );
@@ -347,203 +405,318 @@ export const FemaleCostMatrix: React.FC<FemaleCostMatrixProps> = ({ onSelectGame
         </div>
       </div>
 
-      {/* Comparison Charts + Budget Simulator */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Horizontal Comparison Chart */}
-        <div className="lg:col-span-7 bg-white border border-[#E5DFD3] p-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5 pb-4 border-b border-[#E5DFD3]">
-            <div>
-              <h4 className="text-base font-semibold text-[#1C1917]">
-                {chartMode === 'target_vs_full'
-                  ? `单目标 vs 满配成本对比（${SCENARIO_LABELS[scenario].badge}）`
-                  : '单卡池周期内：免费产出（零氪/月卡）vs 单目标期望抽数'}
-              </h4>
-              <p className="text-xs text-[#78716C] mt-0.5">
-                {chartMode === 'target_vs_full'
-                  ? '对比“拿到 1 张 UP / 1 套齐套”与“叠满星 / 全进化 / 成对满阶”的倍率剪刀差'
-                  : '衡量不买礼包只靠周期内白嫖/月卡时，单期池的自给自足覆盖率'}
-              </p>
-            </div>
-            <div className="inline-flex items-center p-1 bg-[#EBE6DC] rounded-md self-start shrink-0">
-              <button
-                type="button"
-                onClick={() => setChartMode('target_vs_full')}
-                className={`px-2.5 py-1 text-xs font-medium rounded-sm cursor-pointer ${
-                  chartMode === 'target_vs_full'
-                    ? 'bg-white text-[#1C1917]'
-                    : 'text-[#57534E]'
-                }`}
-              >
-                单目标 vs 满配RMB
-              </button>
-              <button
-                type="button"
-                onClick={() => setChartMode('cycle_income')}
-                className={`px-2.5 py-1 text-xs font-medium rounded-sm cursor-pointer ${
-                  chartMode === 'cycle_income'
-                    ? 'bg-white text-[#1C1917]'
-                    : 'text-[#57534E]'
-                }`}
-              >
-                周期产出 vs 目标抽数
-              </button>
-            </div>
-          </div>
-
-          <div className="space-y-3">
-            {filteredGames.map((g) => {
-              if (chartMode === 'target_vs_full') {
-                const unitPrice = getPricePerPull(g, scenario);
-                const targetRmb = Math.round(g.expectedTargetPulls * unitPrice);
-                const fullRmb = Math.round(g.expectedFullBuildPulls * unitPrice);
-                const targetW = Math.max(3, (targetRmb / maxFullBuildRmb) * 100);
-                const fullW = Math.max(4, (fullRmb / maxFullBuildRmb) * 100);
-                return (
-                  <div key={g.id} className="space-y-1">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="font-medium text-[#1C1917]">{g.name}</span>
-                      <span className="font-mono tabular-nums text-[#57534E]">
-                        单目标 ¥{targetRmb.toLocaleString()} / 满配 ¥{fullRmb.toLocaleString()}
-                      </span>
-                    </div>
-                    <div className="h-3.5 bg-[#F7F4EE] border border-[#ECE7DD] relative overflow-hidden">
-                      <div
-                        className="absolute inset-y-0 left-0 bg-[#E0B7A4]"
-                        style={{ width: `${fullW}%` }}
-                        title={`满配 ¥${fullRmb}`}
-                      />
-                      <div
-                        className="absolute inset-y-0 left-0 bg-[#1E3A8A]"
-                        style={{ width: `${targetW}%` }}
-                        title={`单目标 ¥${targetRmb}`}
-                      />
-                    </div>
-                  </div>
-                );
-              }
-
-              const cycleFree = Math.round((g.freePullsMonthly * g.bannerCycleDays) / 30);
-              const cyclePass = Math.round(
-                ((g.freePullsMonthly + g.monthlyPassBonusPulls) * g.bannerCycleDays) / 30
-              );
-              const maxAxis = 240;
-              const targetW = Math.min(100, (g.expectedTargetPulls / maxAxis) * 100);
-              const freeW = Math.min(100, (cycleFree / maxAxis) * 100);
-              const passW = Math.min(100, (cyclePass / maxAxis) * 100);
-              return (
-                <div key={g.id} className="space-y-1">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-medium text-[#1C1917]">
-                      {g.name}{' '}
-                      <span className="text-[11px] text-[#78716C]">({g.bannerCycleDays}天/期)</span>
-                    </span>
-                    <span className="font-mono tabular-nums text-[#57534E]">
-                      白嫖 {cycleFree} / 月卡 {cyclePass} vs 目标 {g.expectedTargetPulls}抽
-                    </span>
-                  </div>
-                  <div className="h-3.5 bg-[#F7F4EE] border border-[#ECE7DD] relative overflow-hidden">
-                    <div
-                      className="absolute inset-y-0 left-0 bg-[#14532D]/35"
-                      style={{ width: `${passW}%` }}
-                    />
-                    <div
-                      className="absolute inset-y-0 left-0 bg-[#14532D]"
-                      style={{ width: `${freeW}%` }}
-                    />
-                    <div
-                      className="absolute inset-y-0 w-0.5 bg-[#9A3412]"
-                      style={{ left: `${targetW}%` }}
-                      title={`目标期望 ${g.expectedTargetPulls}抽`}
-                    />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-
-          <div className="mt-4 pt-3 border-t border-[#ECE7DD] flex flex-wrap gap-4 text-[11px] text-[#57534E]">
-            {chartMode === 'target_vs_full' ? (
-              <>
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="w-3 h-2 bg-[#1E3A8A] inline-block" /> 单目标（1UP / 单套齐套）
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="w-3 h-2 bg-[#E0B7A4] inline-block" /> 满配上限（满花/满破/全进化/成对8张）
-                </span>
-              </>
-            ) : (
-              <>
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="w-3 h-2 bg-[#14532D] inline-block" /> 单期零氪产出
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="w-3 h-2 bg-[#14532D]/35 inline-block" /> 单期月卡党产出
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="w-0.5 h-3 bg-[#9A3412] inline-block" /> 目标期望抽数红线
-                </span>
-              </>
-            )}
-          </div>
-        </div>
-
-        {/* Interactive Budget & Pack Gap Simulator */}
-        <div className="lg:col-span-5 bg-[#FBF9F5] border border-[#E5DFD3] p-6 space-y-5">
-          <div className="pb-3 border-b border-[#E5DFD3]">
-            <h4 className="text-base font-semibold text-[#1C1917]">
-              交互式女性向攒抽与礼包补差试算器
-            </h4>
-            <p className="text-xs text-[#57534E] mt-1">
-              测算你当前手头存货距离下一期目标卡池/换装大阁还需要攒几个月或补多少钱礼包
+      {/* Full-Width Chart A: Pull Counts, Single-Oshi Cycle vs Full-Server Cycle (TrendSynthesis Style) */}
+      <div className="bg-white border border-[#E5DFD3] p-6 md:p-8">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 mb-6 border-b border-[#ECE7DD]">
+          <div>
+            <h3 className="text-lg font-semibold text-[#1C1917]">
+              图 3A · 抽数维度与单推本命周期对比（全服出卡期 vs 单男主轮替周期产出）
+            </h3>
+            <p className="text-xs text-[#78716C] mt-1">
+              {pullChartMode === 'oshi_cycle'
+                ? '深蓝：单目标期望抽数 · 浅赤陶延伸：最坏/吃井上限 · 墨绿实心：单推周期内零氪免费产出（浅绿延伸：叠加小月卡）'
+                : pullChartMode === 'server_cycle'
+                  ? '深蓝：单目标期望抽数 · 浅赤陶延伸：最坏上限 · 墨绿：全服每次卡池期间（14–28天）内免费自产抽数'
+                  : pullChartMode === 'pulls_tier'
+                    ? '浅蓝：单金期望 · 深蓝：单目标期望（1UP / 单套齐套） · 赤陶：完全体满配期望（满花/满破/全进化/成对8张）'
+                    : '计算公式：单目标期望抽数 ÷ 零氪月均免费产出抽数（纯白嫖攒齐 1 次目标所需自然月数）'}
             </p>
           </div>
 
-          <div className="space-y-3 text-xs">
-            <div>
-              <label className="block font-semibold text-[#1C1917] mb-1">1. 选择目标游戏</label>
-              <select
-                value={calcGameId}
-                onChange={(e) => setCalcGameId(e.target.value)}
-                className="w-full bg-white border border-[#D6CEBE] px-3 py-2 text-xs text-[#1C1917]"
+          <div className="inline-flex flex-wrap items-center gap-1 p-1 bg-[#EBE6DC] rounded-lg self-start shrink-0">
+            {(
+              [
+                { id: 'oshi_cycle', label: '单推周期 vs 目标上限' },
+                { id: 'server_cycle', label: '全服卡池期 vs 目标' },
+                { id: 'pulls_tier', label: '金 / 目标 / 满配抽数' },
+                { id: 'f2p_months', label: '零氪攒1目标月数' },
+              ] as const
+            ).map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setPullChartMode(tab.id)}
+                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  pullChartMode === tab.id
+                    ? 'bg-white text-[#1C1917] shadow-xs'
+                    : 'text-[#57534E] hover:text-[#1C1917]'
+                }`}
               >
-                {FEMALE_GACHA_GAMES.map((g) => (
-                  <option key={g.id} value={g.id}>
-                    {g.name} ({g.genreLabel} · 周期 {g.bannerCycleDays} 天)
-                  </option>
-                ))}
-              </select>
-            </div>
+                {tab.label}
+              </button>
+            ))}
+          </div>
+        </div>
 
-            <div className="grid grid-cols-2 gap-2">
+        <div className="space-y-3.5">
+          {filteredGames.map((g) => {
+            if (pullChartMode === 'oshi_cycle' || pullChartMode === 'server_cycle') {
+              const days = pullChartMode === 'oshi_cycle' ? g.oshiCycleDays : g.bannerCycleDays;
+              const cycleF2p = Math.round((g.freePullsMonthly * days) / 30);
+              const cyclePass = Math.round(
+                ((g.freePullsMonthly + g.monthlyPassBonusPulls) * days) / 30
+              );
+              const cap = getEffectiveCap(g);
+              const exp = g.expectedTargetPulls;
+              const scale = Math.max(maxPullScale, exp, cap);
+
+              const capPct = Math.min(100, (cap / scale) * 100);
+              const expPct = Math.min(100, (exp / scale) * 100);
+              const f2pPct = Math.min(100, (cycleF2p / scale) * 100);
+              const passPct = Math.min(100, (cyclePass / scale) * 100);
+              const coverF2pPct = Math.round((cycleF2p / Math.max(1, exp)) * 100);
+
+              return (
+                <div key={g.id} className="grid grid-cols-12 items-center gap-3 text-xs">
+                  <div className="col-span-4 sm:col-span-3 md:col-span-2 min-w-0">
+                    <div className="font-medium text-[#1C1917] truncate">{g.name}</div>
+                    <div className="text-[11px] text-[#78716C] truncate">
+                      {pullChartMode === 'oshi_cycle'
+                        ? g.oshiCycleLabel
+                        : `全服 ${g.bannerCycleDays}天/期`}
+                    </div>
+                  </div>
+                  <div className="col-span-4 sm:col-span-5 md:col-span-6 space-y-1">
+                    <div className="w-full h-2.5 bg-[#F7F4EE] relative overflow-hidden">
+                      <div
+                        className="absolute inset-y-0 left-0 bg-[#9A3412]/50"
+                        style={{ width: `${capPct}%` }}
+                      />
+                      <div
+                        className="absolute inset-y-0 left-0 bg-[#1E3A8A]"
+                        style={{ width: `${expPct}%` }}
+                      />
+                    </div>
+                    <div className="w-full h-2.5 bg-[#F7F4EE] relative overflow-hidden">
+                      <div
+                        className="absolute inset-y-0 left-0 bg-[#14532D]/35"
+                        style={{ width: `${passPct}%` }}
+                      />
+                      <div
+                        className="absolute inset-y-0 left-0 bg-[#14532D]"
+                        style={{ width: `${f2pPct}%` }}
+                      />
+                    </div>
+                  </div>
+                  <div className="col-span-4 md:col-span-4 text-right font-mono tabular-nums leading-tight">
+                    <div className="whitespace-nowrap">
+                      <span className="font-semibold text-[#1E3A8A]">期望 {exp}</span>
+                      <span className="text-[#A8A29E] mx-1">/</span>
+                      <span className="text-[#9A3412]">上限 {cap}抽</span>
+                    </div>
+                    <div className="whitespace-nowrap mt-0.5">
+                      <span className="font-semibold text-[#14532D]">
+                        零氪产 {cycleF2p}抽 (覆{coverF2pPct}%)
+                      </span>
+                      <span className="text-[#78716C] ml-1.5 hidden sm:inline">
+                        · 月卡 {cyclePass}抽
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              );
+            }
+
+            if (pullChartMode === 'pulls_tier') {
+              const goldPct = (g.expectedSingleGoldPulls / maxFullTierPulls) * 100;
+              const targetPct = (g.expectedTargetPulls / maxFullTierPulls) * 100;
+              const fullPct = (g.expectedFullBuildPulls / maxFullTierPulls) * 100;
+              return (
+                <div key={g.id} className="grid grid-cols-12 items-center gap-3 text-xs">
+                  <div className="col-span-4 sm:col-span-3 md:col-span-2 min-w-0">
+                    <div className="font-medium text-[#1C1917] truncate">{g.name}</div>
+                    <div className="text-[11px] text-[#78716C] truncate">{g.maxDupeSpecLabel}</div>
+                  </div>
+                  <div className="col-span-5 sm:col-span-6 md:col-span-7">
+                    <div className="w-full h-5 bg-[#F7F4EE] relative overflow-hidden">
+                      <div
+                        className="absolute inset-y-0 left-0 bg-[#9A3412]/80"
+                        style={{ width: `${fullPct}%` }}
+                      />
+                      <div
+                        className="absolute inset-y-0 left-0 bg-[#1E3A8A]"
+                        style={{ width: `${targetPct}%` }}
+                      />
+                      <div
+                        className="absolute inset-y-0 left-0 bg-[#93C5FD]/65"
+                        style={{ width: `${goldPct}%` }}
+                      />
+                    </div>
+                  </div>
+                  <div className="col-span-3 text-right font-mono tabular-nums whitespace-nowrap">
+                    <span className="text-[#57534E]">{g.expectedSingleGoldPulls}</span>
+                    <span className="text-[#A8A29E] mx-1">/</span>
+                    <span className="font-semibold text-[#1E3A8A]">{g.expectedTargetPulls}</span>
+                    <span className="text-[#A8A29E] mx-1">/</span>
+                    <span className="font-semibold text-[#9A3412]">
+                      {g.expectedFullBuildPulls} 抽
+                    </span>
+                  </div>
+                </div>
+              );
+            }
+
+            const months = g.expectedTargetPulls / Math.max(1, g.freePullsMonthly);
+            const monthsPct = (months / maxMonthsScale) * 100;
+            return (
+              <div key={g.id} className="grid grid-cols-12 items-center gap-3 text-xs">
+                <div className="col-span-4 sm:col-span-3 md:col-span-2 font-medium text-[#1C1917] truncate">
+                  {g.name}
+                </div>
+                <div className="col-span-5 sm:col-span-6 md:col-span-7">
+                  <div className="w-full h-5 bg-[#F7F4EE] relative overflow-hidden">
+                    <div
+                      className="absolute inset-y-0 left-0 bg-[#14532D]"
+                      style={{ width: `${monthsPct}%` }}
+                    />
+                  </div>
+                </div>
+                <div className="col-span-3 text-right font-mono tabular-nums whitespace-nowrap">
+                  <span className="font-semibold text-[#14532D]">{months.toFixed(1)} 个月</span>
+                  <span className="text-[#78716C] ml-1.5 hidden sm:inline">
+                    ({g.expectedTargetPulls}÷{g.freePullsMonthly})
+                  </span>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        <p className="mt-5 pt-3 border-t border-[#ECE7DD] text-xs text-[#78716C]">
+          口径注释：单推平均周期定义——《恋与深空》《光与夜之恋》《时空中的绘旅人》《恋与制作人》按 5 位男主轮换+混池/日卡均摊，取单推平均约 45–48 天下池 1 次；《未定事件簿》《世界之外》按 4 男主取约 42–45 天；《偶像梦幻祭2》近 50 名角色轮替取单推约 135 天；换装系按核心限定大阁间隔（42–75 天）测算；群像卡牌按跳池追版本核心人权（42 天）测算。
+        </p>
+      </div>
+
+      {/* Full-Width Chart B: Single Target vs Full Build RMB Cost */}
+      <div className="bg-white border border-[#E5DFD3] p-6 md:p-8">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 mb-6 border-b border-[#ECE7DD]">
+          <div>
+            <h3 className="text-lg font-semibold text-[#1C1917]">
+              图 3B · 单目标 vs 满叠 / 全进化完全体人民币成本对比（当前口径：{SCENARIO_LABELS[scenario].title}）
+            </h3>
+            <p className="text-xs text-[#78716C] mt-1">
+              深蓝：获取 1 张当期 UP / 1 套齐套成本 · 赤陶：叠加满花（5–11张）/ 满破（8张）/ 全进化 2 套 / 成对日卡 3 阶（8张）完全体总成本
+            </p>
+          </div>
+          <div className="inline-flex flex-wrap items-center gap-1 p-1 bg-[#EBE6DC] rounded-lg self-start shrink-0">
+            {(Object.keys(SCENARIO_LABELS) as FemalePricingScenario[]).map((key) => (
               <button
+                key={key}
                 type="button"
-                onClick={() => setCalcTargetTier('single')}
-                className={`p-2.5 border text-left transition-colors cursor-pointer ${
-                  calcTargetTier === 'single'
-                    ? 'bg-[#1C1917] text-white border-[#1C1917]'
-                    : 'bg-white text-[#1C1917] border-[#D6CEBE]'
+                onClick={() => setScenario(key)}
+                className={`px-2.5 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  scenario === key
+                    ? 'bg-white text-[#1C1917] shadow-xs'
+                    : 'text-[#57534E] hover:text-[#1C1917]'
                 }`}
               >
-                <div className="font-semibold">单目标毕业</div>
-                <div className="text-[11px] opacity-80 mt-0.5">{calcGame.targetLabel}</div>
+                {SCENARIO_LABELS[key].badge}
               </button>
-              <button
-                type="button"
-                onClick={() => setCalcTargetTier('full')}
-                className={`p-2.5 border text-left transition-colors cursor-pointer ${
-                  calcTargetTier === 'full'
-                    ? 'bg-[#9A3412] text-white border-[#9A3412]'
-                    : 'bg-white text-[#1C1917] border-[#D6CEBE]'
-                }`}
-              >
-                <div className="font-semibold">完全体满配</div>
-                <div className="text-[11px] opacity-80 mt-0.5">{calcGame.maxDupeSpecLabel}</div>
-              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="space-y-3.5">
+          {filteredGames.map((g) => {
+            const unitPrice = getPricePerPull(g, scenario);
+            const targetRmb = Math.round(g.expectedTargetPulls * unitPrice);
+            const fullRmb = Math.round(g.expectedFullBuildPulls * unitPrice);
+            const targetPct = Math.max(2, (targetRmb / maxFullBuildRmb) * 100);
+            const fullPct = Math.max(3, (fullRmb / maxFullBuildRmb) * 100);
+            return (
+              <div key={g.id} className="grid grid-cols-12 items-center gap-3 text-xs">
+                <div className="col-span-4 sm:col-span-3 md:col-span-2 min-w-0">
+                  <div className="font-medium text-[#1C1917] truncate">{g.name}</div>
+                  <div className="text-[11px] text-[#78716C] truncate">{g.maxDupeSpecLabel}</div>
+                </div>
+                <div className="col-span-5 sm:col-span-6 md:col-span-7">
+                  <div className="w-full h-5 bg-[#F7F4EE] relative overflow-hidden">
+                    <div
+                      className="absolute inset-y-0 left-0 bg-[#9A3412]/80"
+                      style={{ width: `${fullPct}%` }}
+                    />
+                    <div
+                      className="absolute inset-y-0 left-0 bg-[#1E3A8A]"
+                      style={{ width: `${targetPct}%` }}
+                    />
+                  </div>
+                </div>
+                <div className="col-span-3 text-right font-mono tabular-nums whitespace-nowrap">
+                  <span className="font-semibold text-[#1E3A8A]">
+                    ¥{targetRmb.toLocaleString()}
+                  </span>
+                  <span className="text-[#A8A29E] mx-1">/</span>
+                  <span className="font-semibold text-[#9A3412]">
+                    ¥{fullRmb.toLocaleString()}
+                  </span>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Full-Width Interactive Budget & Pack Gap Simulator */}
+      <div className="bg-[#FBF9F5] border border-[#E5DFD3] p-6 md:p-8">
+        <div className="pb-4 mb-6 border-b border-[#E5DFD3]">
+          <h4 className="text-lg font-semibold text-[#1C1917]">
+            交互式女性向“单推等待期 + 限时礼包补差”预算试算器
+          </h4>
+          <p className="text-xs text-[#57534E] mt-1">
+            计算当你只抽本命男主（跳过其他角色周期）或等待下一期大阁时，扣除自然积累后真实需要补多少钱礼包
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          <div className="lg:col-span-7 space-y-4 text-xs">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block font-semibold text-[#1C1917] mb-1.5">1. 选择目标游戏</label>
+                <select
+                  value={calcGameId}
+                  onChange={(e) => setCalcGameId(e.target.value)}
+                  className="w-full bg-white border border-[#D6CEBE] px-3 py-2 text-xs text-[#1C1917]"
+                >
+                  {FEMALE_GACHA_GAMES.map((g) => (
+                    <option key={g.id} value={g.id}>
+                      {g.name}（{g.oshiCycleLabel}）
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block font-semibold text-[#1C1917] mb-1.5">2. 目标规格</label>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setCalcTargetTier('single')}
+                    className={`px-3 py-2 border text-left transition-colors cursor-pointer ${
+                      calcTargetTier === 'single'
+                        ? 'bg-[#1C1917] text-white border-[#1C1917]'
+                        : 'bg-white text-[#1C1917] border-[#D6CEBE]'
+                    }`}
+                  >
+                    单目标（{calcGame.expectedTargetPulls}抽）
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setCalcTargetTier('full')}
+                    className={`px-3 py-2 border text-left transition-colors cursor-pointer ${
+                      calcTargetTier === 'full'
+                        ? 'bg-[#9A3412] text-white border-[#9A3412]'
+                        : 'bg-white text-[#1C1917] border-[#D6CEBE]'
+                    }`}
+                  >
+                    完全体（{calcGame.expectedFullBuildPulls}抽）
+                  </button>
+                </div>
+              </div>
             </div>
 
             <div>
               <div className="flex justify-between font-semibold text-[#1C1917] mb-1">
-                <span>2. 现有已囤抽数</span>
+                <span>3. 现有已囤抽数</span>
                 <span className="font-mono tabular-nums text-[#1E3A8A]">{calcSavedPulls} 抽</span>
               </div>
               <input
@@ -557,46 +730,65 @@ export const FemaleCostMatrix: React.FC<FemaleCostMatrixProps> = ({ onSelectGame
               />
             </div>
 
-            <label className="flex items-center gap-2 pt-1 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={calcUseMonthlyPass}
-                onChange={(e) => setCalcUseMonthlyPass(e.target.checked)}
-                className="accent-[#1C1917]"
-              />
-              <span className="text-[#1C1917]">
-                计入月卡/特权卡稳定增速（每月额外 +{calcGame.monthlyPassBonusPulls} 抽）
-              </span>
-            </label>
+            <div className="flex flex-wrap gap-5 pt-1">
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={calcUseMonthlyPass}
+                  onChange={(e) => setCalcUseMonthlyPass(e.target.checked)}
+                  className="accent-[#1C1917]"
+                />
+                <span className="text-[#1C1917]">
+                  计入月卡/特权卡（每月额外 +{calcGame.monthlyPassBonusPulls} 抽）
+                </span>
+              </label>
+
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={calcIncludeOshiCycle}
+                  onChange={(e) => setCalcIncludeOshiCycle(e.target.checked)}
+                  className="accent-[#1C1917]"
+                />
+                <span className="text-[#1C1917]">
+                  计入 1 轮单推跳过攒抽（{calcGame.oshiCycleDays}天期可免费攒 +{calcOshiCycleFree}{' '}
+                  抽）
+                </span>
+              </label>
+            </div>
           </div>
 
-          {/* Readout box */}
-          <div className="bg-white border border-[#E5DFD3] p-4 space-y-3">
+          <div className="lg:col-span-5 bg-white border border-[#E5DFD3] p-5 space-y-3">
             <div className="flex justify-between items-baseline text-xs">
-              <span className="text-[#57534E]">目标期望需求 vs 缺口</span>
+              <span className="text-[#57534E]">目标需求 ({calcTargetTier === 'single' ? calcGame.targetLabel : calcGame.maxDupeSpecLabel})</span>
               <span className="font-mono tabular-nums font-semibold text-[#1C1917]">
-                需 {calcNeededPulls} 抽 · 差{' '}
-                <span className="text-[#9A3412] text-sm">{calcGapPulls} 抽</span>
+                {calcNeededPulls} 抽
               </span>
             </div>
             <div className="flex justify-between items-baseline text-xs">
-              <span className="text-[#57534E]">按自然积累需等待</span>
+              <span className="text-[#57534E]">现有存货 + 单推期自产</span>
               <span className="font-mono tabular-nums font-semibold text-[#14532D]">
-                {calcGapPulls === 0 ? '已可直接下池' : `约 ${calcMonthsToSave} 个月`}（月产{' '}
-                {calcMonthlyGain} 抽）
+                {effectiveAvailablePulls} 抽（差{' '}
+                <span className="text-[#9A3412]">{calcGapPulls} 抽</span>）
               </span>
             </div>
-            <div className="pt-2 border-t border-[#ECE7DD] flex justify-between items-baseline">
+            <div className="flex justify-between items-baseline text-xs">
+              <span className="text-[#57534E]">纯靠现存继续自然白嫖等</span>
+              <span className="font-mono tabular-nums text-[#57534E]">
+                约 {calcMonthsToSave} 个月（月产 {calcMonthlyGain} 抽）
+              </span>
+            </div>
+            <div className="pt-3 border-t border-[#ECE7DD] flex justify-between items-baseline">
               <span className="text-xs font-semibold text-[#1C1917]">
                 按「{SCENARIO_LABELS[scenario].badge}」补齐缺口
               </span>
-              <span className="text-xl font-mono tabular-nums font-semibold text-[#1E3A8A]">
+              <span className="text-2xl font-mono tabular-nums font-semibold text-[#1E3A8A]">
                 ¥{calcGapRmbSelected.toLocaleString()}
               </span>
             </div>
             {scenario !== 'direct' && calcGapRmbDirect > calcGapRmbSelected && (
               <div className="text-[11px] text-[#78716C]">
-                对比直接按原价硬氪（¥{calcGapRmbDirect.toLocaleString()}），利用当前渠道可省下约{' '}
+                对比直接原价硬氪（¥{calcGapRmbDirect.toLocaleString()}），单推规划+礼包共省下{' '}
                 <strong className="text-[#14532D]">
                   ¥{(calcGapRmbDirect - calcGapRmbSelected).toLocaleString()}
                 </strong>
