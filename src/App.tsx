@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Download, Printer } from 'lucide-react';
+import { BuilderSkinSection } from './components/BuilderSkinSection';
 import { DdaMechanicsSection } from './components/DdaMechanicsSection';
 import { EraTimelineSection } from './components/EraTimelineSection';
 import { FemaleOrientedSection } from './components/FemaleOrientedSection';
@@ -11,7 +12,7 @@ import { TrendSynthesisSection } from './components/TrendSynthesisSection';
 import { GachaGame } from './data/gachaData';
 import { downloadHandbookHtml } from './utils/exportHandbookHtml';
 
-type PageTab = 'handbook' | 'dda' | 'female' | 'idol';
+type PageTab = 'handbook' | 'dda' | 'female' | 'idol' | 'builder';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<PageTab>('handbook');
@@ -20,7 +21,7 @@ export default function App() {
 
   const handleExportHtml = () => {
     downloadHandbookHtml();
-    setExportNotice('已生成并下载独立 HTML 资料手册（含全部四卷演进史与专题对比表，支持离线阅读与打印）');
+    setExportNotice('已生成并下载独立 HTML 资料手册（含全部五卷演进史与专题对比表，支持离线阅读与打印）');
     window.setTimeout(() => setExportNotice(null), 4000);
   };
 
@@ -50,6 +51,11 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const handleOpenBuilderTab = () => {
+    setActiveTab('builder');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   return (
     <div className="min-h-screen bg-[#F7F4EE] text-[#1C1917]">
       {/* Strict 3-Zone Top Bar Contract */}
@@ -64,7 +70,7 @@ export default function App() {
 
           <nav
             aria-label="手册章节导航"
-            className="hidden lg:flex items-center gap-4 xl:gap-5 text-[13px] font-medium text-[#57534E]"
+            className="hidden lg:flex items-center gap-3.5 xl:gap-5 text-[13px] font-medium text-[#57534E]"
           >
             <button
               type="button"
@@ -92,7 +98,7 @@ export default function App() {
               onClick={() => handleJumpToSection('cost-matrix')}
               className="hover:text-[#1C1917] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
-              成本总表
+              总表
             </button>
             <button
               type="button"
@@ -117,7 +123,7 @@ export default function App() {
                 activeTab === 'female' ? 'text-[#1E3A8A] underline font-semibold' : 'hover:underline'
               }`}
             >
-              女性向专题
+              女性向
             </button>
             <button
               type="button"
@@ -126,7 +132,16 @@ export default function App() {
                 activeTab === 'idol' ? 'text-[#14532D] underline font-semibold' : 'hover:underline'
               }`}
             >
-              偶像与赛马娘
+              偶像音游
+            </button>
+            <button
+              type="button"
+              onClick={handleOpenBuilderTab}
+              className={`hover:text-[#9A3412] underline-offset-4 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                activeTab === 'builder' ? 'text-[#9A3412] underline font-semibold' : 'hover:underline'
+              }`}
+            >
+              建造与皮肤
             </button>
           </nav>
 
@@ -162,7 +177,7 @@ export default function App() {
                 : 'border-transparent text-[#78716C] hover:text-[#1C1917]'
             }`}
           >
-            第一卷 · 二游抽卡机制演进全史 (2016–2026)
+            第一卷 · 二游抽卡机制演进全史 (2014–2026)
           </button>
           <button
             type="button"
@@ -197,6 +212,17 @@ export default function App() {
           >
             第四卷 · 专题：日系偶像音游与育成天井系
           </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('builder')}
+            className={`pb-3 text-xs sm:text-sm font-medium border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
+              activeTab === 'builder'
+                ? 'border-[#9A3412] text-[#9A3412] font-semibold'
+                : 'border-transparent text-[#78716C] hover:text-[#1C1917]'
+            }`}
+          >
+            第五卷 · 专题：建造制与皮肤外观变现系
+          </button>
         </div>
 
         {activeTab === 'handbook' ? (
@@ -204,18 +230,18 @@ export default function App() {
             {/* Archival Editorial Masthead Hero */}
             <section className="pt-10 pb-14 border-b border-[#1C1917]">
               <div className="text-xs tracking-[0.14em] uppercase text-[#57534E] mb-4">
-                二次元游戏商业化研究文献 · 2016 – 2026 · 资料手册第 1 版
+                二次元与养成抽卡商业化研究文献 · 2014 – 2026 · 资料手册第 1 版
               </div>
 
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
                 <div className="lg:col-span-8">
                   <h1 className="text-3xl sm:text-4xl lg:text-[44px] font-semibold text-[#1C1917] leading-[1.2] tracking-tight">
-                    从《阴阳师》到《蓝色星原》：十年二游抽卡概率、保底机制与人民币定价演进全史
+                    从《魔灵召唤》《阴阳师》到《蓝色星原》：抽卡概率、保底机制与人民币定价演进全史
                   </h1>
                 </div>
                 <div className="lg:col-span-4">
                   <p className="text-[15px] text-[#44403C] leading-relaxed">
-                    系统梳理四个历史阶段、十二款代表作的软硬保底模型、零氪周/月免费产出、卡池排期与进常驻规则，以及抽数期望与多情境人民币成本。
+                    系统梳理四个历史阶段、十三款代表作的软硬保底模型、零氪周/月免费产出、卡池排期与进常驻规则，以及抽数期望与多情境人民币成本。
                   </p>
                 </div>
               </div>
@@ -225,9 +251,9 @@ export default function App() {
             <div>
               <div className="text-xs text-[#78716C]">时间跨度与阶段划分</div>
               <div className="text-2xl font-semibold font-mono tabular-nums text-[#1C1917] mt-1">
-                4 阶段 · 10 年
+                4 阶段 · 12 年
               </div>
-              <div className="text-xs text-[#57534E] mt-1">2016.09 阴阳师 → 2026 蓝色星原</div>
+              <div className="text-xs text-[#57534E] mt-1">2014.06 魔灵召唤 → 2026 蓝色星原</div>
             </div>
 
             <div>
@@ -273,13 +299,13 @@ export default function App() {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             <div className="bg-white border border-[#E5DFD3] p-6">
               <div className="text-xs font-mono tabular-nums text-[#9A3412] mb-1.5">
-                2016–2017 · 第一阶段
+                2014–2017 · 第一阶段
               </div>
               <h3 className="text-base font-semibold text-[#1C1917] mb-2">
-                概率公示与百抽不歪雏形
+                无保底母版与百抽不歪雏形
               </h3>
               <p className="text-sm text-[#44403C] leading-relaxed">
-                《崩坏3》率先打破无保底黑盒，推出“100抽必出当期S且跨池继承”；《碧蓝航线》则以7%超高金船率验证“皮肤外观付费”替代抽卡营收的可行性。
+                《魔灵召唤》开创“三系+光暗、刷本符文与恶魔怪”的原型（直接被《阴阳师》沿用）；《崩坏3》率先打破黑盒推出“100抽不歪且继承”；《碧蓝航线》则验证皮肤外观变现。
               </p>
             </div>
 
@@ -358,8 +384,10 @@ export default function App() {
           <DdaMechanicsSection />
         ) : activeTab === 'female' ? (
           <FemaleOrientedSection />
-        ) : (
+        ) : activeTab === 'idol' ? (
           <IdolLineageSection />
+        ) : (
+          <BuilderSkinSection />
         )}
       </main>
 

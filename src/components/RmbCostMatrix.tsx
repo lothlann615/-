@@ -188,8 +188,8 @@ export const RmbCostMatrix: React.FC<RmbCostMatrixProps> = ({ onSelectGame }) =>
       <div className="mb-5 flex flex-wrap items-center gap-2">
         {(
           [
-            { id: 'all', label: '全部 12 款代表作' },
-            { id: 'era1', label: '第一阶段 (2016–2018)' },
+            { id: 'all', label: '全部 13 款代表作' },
+            { id: 'era1', label: '第一阶段 (2014–2018)' },
             { id: 'era2', label: '第二阶段 (2019–2020上)' },
             { id: 'era3', label: '第三阶段 (2020下–2023)' },
             { id: 'era4', label: '第四阶段 (2024–2026)' },

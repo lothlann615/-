@@ -9,6 +9,11 @@ import {
   IDOL_ERAS,
   IDOL_GACHA_GAMES,
 } from '../data/idolGachaData';
+import {
+  BUILDER_CORE_DIFFERENCES,
+  BUILDER_ERAS,
+  BUILDER_GACHA_GAMES,
+} from '../data/builderGachaData';
 
 function escapeHtml(text: string): string {
   return text
@@ -246,6 +251,30 @@ export function generateStandaloneHandbookHtml(): string {
   `;
   }).join('');
 
+  const builderCostRows = BUILDER_GACHA_GAMES.map((g) => {
+    return `
+    <tr>
+      <td><strong>${escapeHtml(g.name)}</strong><br><small>${escapeHtml(g.releaseDate)} · ${escapeHtml(g.genreLabel)}</small></td>
+      <td class="num">${g.unitBaseRatePct}% · 期望 ${g.expectedUnitPulls}次<br><small>${escapeHtml(g.f2pFullDexDifficulty)}</small></td>
+      <td><strong>${escapeHtml(g.skinModelType)}</strong><br><small>${escapeHtml(g.skinPriceRangeLabel)}</small></td>
+      <td class="num">${g.topSkinRmb > 0 ? `常态 ¥${g.normalSkinRmb} / <strong>顶配 ¥${g.topSkinRmb}</strong>` : '换装免费（卖船坞/婚戒）'}</td>
+      <td class="num"><strong>¥${g.annualLightSpendRmb.toLocaleString()}</strong> (微氪)<br><small>收藏党 ¥${g.annualCollectorRmb.toLocaleString()}/年</small></td>
+    </tr>
+  `;
+  }).join('');
+
+  const builderCycleRows = BUILDER_GACHA_GAMES.map((g) => {
+    return `
+    <tr>
+      <td><strong>${escapeHtml(g.name)}</strong><br><small>${escapeHtml(g.genreLabel)}</small></td>
+      <td class="num"><strong>约 ${g.freePullsMonthlyNumeric} 次/月</strong><br><small>${escapeHtml(g.freePullsMonthlyLabel)}</small></td>
+      <td>${escapeHtml(g.dockOrSlotCostNote)}</td>
+      <td>${escapeHtml(g.bannerCycleLabel)}<br><small>${escapeHtml(g.standardEntryRule)}</small></td>
+      <td>${escapeHtml(g.skinReissueRule)}</td>
+    </tr>
+  `;
+  }).join('');
+
   return `<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -373,9 +402,9 @@ export function generateStandaloneHandbookHtml(): string {
 <body>
   <div class="container">
     <header class="masthead">
-      <div class="kicker">二次元游戏商业化研究文献 · ARCHIVAL HANDBOOK · 2016–2026</div>
-      <h1>二游抽卡机制演进资料手册：从《阴阳师》到《蓝色星原：旅谣》</h1>
-      <p class="lead">本手册系统梳理2016年至2026年间十二款具有时代分水岭意义的二次元游戏，覆盖抽卡概率模型、软硬保底规则、武器池结构、叠卡机制与满配张数、零氪周/月免费产出、卡池排期与限定进常驻机制、数学期望抽数及多情境人民币成本。</p>
+      <div class="kicker">二次元与养成抽卡商业化研究文献 · ARCHIVAL HANDBOOK · 2014–2026</div>
+      <h1>二游抽卡机制演进资料手册：从《魔灵召唤》《阴阳师》到《蓝色星原》</h1>
+      <p class="lead">本手册系统梳理2014年至2026年间十三款具有时代分水岭意义的代表作（附DDA锁卡、广义女性向及日系偶像音游/育成专题），覆盖抽卡概率模型、软硬保底规则、叠卡满配、零氪产出与多情境人民币成本。</p>
     </header>
 
     <nav class="toc">
@@ -386,6 +415,7 @@ export function generateStandaloneHandbookHtml(): string {
       <a href="#dda-special">专题：DDA、EOMM 与锁卡机制</a>
       <a href="#female-oriented">专题：广义女性向二游抽卡演进与对比</a>
       <a href="#idol-lineage">专题：日系偶像音游与育成天井系</a>
+      <a href="#builder-skin">专题：建造制与皮肤外观变现系</a>
     </nav>
 
     <section id="master-table">
@@ -436,9 +466,9 @@ export function generateStandaloneHandbookHtml(): string {
       <h2>十年演进四大核心趋势总结（2016–2026）</h2>
       <div class="innovation-box">
         <h4>1. 概率分布：从“无底几何黑盒”到“高度可控的软保底钟形曲线”</h4>
-        <p>早期《阴阳师》《FGO》依赖纯随机几何分布，方差极高；第二阶段《明日方舟》引入51抽线性软保底，第三阶段《原神》以74抽+6%陡坡将其标准化，使90%以上的出金落在可控区间。</p>
+        <p>早期《魔灵召唤》《阴阳师》《FGO》依赖纯随机几何分布，方差极高；第二阶段《明日方舟》引入51抽线性软保底，第三阶段《原神》以74抽+6%陡坡将其标准化，使90%以上的出金落在可控区间。</p>
         <h4>2. 武器池与叠卡上限：从“四件套混池/6+5重氪”到“100%不歪与免费剥离”</h4>
-        <p>早期《阴阳师》《碧蓝航线》可用黑蛋/布里实现1张本体毕业；第三阶段确立“1+6命座+精5专武”满配模式；第四阶段《鸣潮》支持副产物直换2链且专武不歪，《蓝色星原》则将角色与灵子全设为100%不歪并移出奇波宠物。</p>
+        <p>《魔灵召唤》首创“符文刷本+每周恶魔怪”免武器池与免重复叠卡模式，由《阴阳师》《碧蓝航线》继承；第三阶段确立“1+6命座+精5专武”满配模式；第四阶段《鸣潮》支持副产物直换2链且专武不歪，《蓝色星原》则将角色与灵子全设为100%不歪并移出奇波宠物。</p>
         <h4>3. 免费产出与限定周期：42天全限定紧缺模型遭遇“不歪自足”挑战</h4>
         <p>第三阶段确立42天全限定不进常驻的高压模型，零氪约2个月才攒够1个UP期望；第四阶段《蓝色星原》以90抽全不歪把单UP期望降至55抽，使零氪月均约56抽基本实现“月均1UP”。</p>
         <h4>4. 定价锚点与多情境价差：单抽面值锁死12.83元，实质降本靠机制</h4>
@@ -559,6 +589,58 @@ export function generateStandaloneHandbookHtml(): string {
         <h4>四、与泛向二游及国乙对比的四大结构性特征</h4>
         <ul>
           ${IDOL_CORE_DIFFERENCES.map(
+            (d) => `<li><strong>${escapeHtml(d.index)}. ${escapeHtml(d.title)}：</strong>${escapeHtml(d.body)}</li>`
+          ).join('')}
+        </ul>
+      </div>
+    </section>
+
+    <section id="builder-skin">
+      <h2>专题：建造制与“轻抽卡、重皮肤”变现谱系（2013–2026 · 7 款代表作）</h2>
+      <p class="era-summary">梳理《舰队Collection》《战舰少女R》《少女前线》《碧蓝航线》《Last Origin》《交错战线》《尘白禁区（2024转型后）》如何把角色获取免费化/低门槛化，将核心营收转向明码直售 L2D 皮肤、黑卡盲盒、3D互动情景与船坞/婚戒。</p>
+      <div class="innovation-box">
+        <h4>一、三阶段演进与支流分化</h4>
+        <ul>
+          ${BUILDER_ERAS.map(
+            (e) =>
+              `<li><strong>${escapeHtml(e.indexLabel)}（${escapeHtml(e.years)} · ${escapeHtml(e.representatives)}）：</strong>${escapeHtml(e.summary)}</li>`
+          ).join('')}
+        </ul>
+      </div>
+      <h3>二、七款建造与皮肤驱动系代表作概率、换装定价与年度消费总表</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>代表作品 / 分支</th>
+            <th>角色获取门槛与出率</th>
+            <th>核心付费变现模式</th>
+            <th>常态 / 顶配皮肤单价</th>
+            <th>年度微氪 / 收藏消费</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${builderCostRows}
+        </tbody>
+      </table>
+      <h3>三、免费建造产出、船坞/婚戒刚需与常驻返场总表</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>作品</th>
+            <th>零氪月均免费建造/抽数</th>
+            <th>船坞 / 基建 / 婚戒刚需</th>
+            <th>活动周期与常驻规则</th>
+            <th>皮肤返场与再获取机制</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${builderCycleRows}
+        </tbody>
+      </table>
+      <div class="innovation-box">
+        <h4>四、建造制与皮肤驱动系的四大商业定律</h4>
+        <ul>
+          ${BUILDER_CORE_DIFFERENCES.map(
             (d) => `<li><strong>${escapeHtml(d.index)}. ${escapeHtml(d.title)}：</strong>${escapeHtml(d.body)}</li>`
           ).join('')}
         </ul>

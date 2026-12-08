@@ -11,11 +11,13 @@ export const TrendSynthesisSection: React.FC = () => {
   const [maxDupeMetric, setMaxDupeMetric] = useState<MaxDupeMetric>('rmb');
 
   const maxPullExpectation = Math.max(...GACHA_GAMES.map((g) => g.expectedZeroPlusOnePulls));
-  const maxWorstCap = Math.max(...GACHA_GAMES.map((g) => g.worstCaseUpPulls ?? 450));
+  const maxWorstCap = Math.max(
+    ...GACHA_GAMES.map((g) => g.worstCaseUpPulls ?? g.expectedUpCharPulls)
+  );
   const maxCycleScale = Math.max(
     ...GACHA_GAMES.map((g) =>
       Math.max(
-        g.worstCaseUpPulls ?? 450,
+        g.worstCaseUpPulls ?? g.expectedUpCharPulls,
         Math.round((g.freePullsMonthly * g.bannerCycleDays) / 30)
       )
     )
@@ -240,7 +242,8 @@ export const TrendSynthesisSection: React.FC = () => {
             }
 
             if (pullMode === 'worst_vs_free') {
-              const worst = game.worstCaseUpPulls ?? 450;
+              const hasHardCap = game.worstCaseUpPulls !== null;
+              const worst = game.worstCaseUpPulls ?? maxWorstCap;
               const worstPct = (worst / maxWorstCap) * 100;
               const freePct = (game.freePullsMonthly / maxWorstCap) * 100;
               return (
@@ -251,8 +254,16 @@ export const TrendSynthesisSection: React.FC = () => {
                   <div className="col-span-5 sm:col-span-6 md:col-span-7 space-y-1">
                     <div className="w-full h-2.5 bg-[#F7F4EE] relative overflow-hidden">
                       <div
-                        className="absolute inset-y-0 left-0 bg-[#9A3412]/85"
-                        style={{ width: `${worstPct}%` }}
+                        className={`absolute inset-y-0 left-0 ${hasHardCap ? 'bg-[#9A3412]/85' : ''}`}
+                        style={{
+                          width: `${worstPct}%`,
+                          ...(hasHardCap
+                            ? {}
+                            : {
+                                backgroundImage:
+                                  'repeating-linear-gradient(45deg, rgba(154,52,18,0.55), rgba(154,52,18,0.55) 6px, rgba(154,52,18,0.2) 6px, rgba(154,52,18,0.2) 12px)',
+                              }),
+                        }}
                       />
                     </div>
                     <div className="w-full h-2.5 bg-[#F7F4EE] relative overflow-hidden">
@@ -263,7 +274,9 @@ export const TrendSynthesisSection: React.FC = () => {
                     </div>
                   </div>
                   <div className="col-span-3 md:col-span-3 text-right font-mono tabular-nums whitespace-nowrap">
-                    <span className="text-[#9A3412]">上限 {worst}抽</span>
+                    <span className="text-[#9A3412]">
+                      {hasHardCap ? `上限 ${worst}抽` : '无硬上限 (∞)'}
+                    </span>
                     <span className="text-[#A8A29E] mx-1.5">·</span>
                     <span className="font-semibold text-[#14532D]">
                       月攒 {game.freePullsMonthly}抽
@@ -274,7 +287,8 @@ export const TrendSynthesisSection: React.FC = () => {
             }
 
             if (pullMode === 'cycle_cap_vs_free') {
-              const worst = game.worstCaseUpPulls ?? 450;
+              const hasHardCap = game.worstCaseUpPulls !== null;
+              const worst = game.worstCaseUpPulls ?? maxCycleScale;
               const expected = game.expectedUpCharPulls;
               const cycleFree = Math.round((game.freePullsMonthly * game.bannerCycleDays) / 30);
               const worstPct = (worst / maxCycleScale) * 100;
@@ -295,8 +309,16 @@ export const TrendSynthesisSection: React.FC = () => {
                   <div className="col-span-4 sm:col-span-5 md:col-span-6 space-y-1">
                     <div className="w-full h-2.5 bg-[#F7F4EE] relative overflow-hidden">
                       <div
-                        className="absolute inset-y-0 left-0 bg-[#9A3412]/50"
-                        style={{ width: `${worstPct}%` }}
+                        className={`absolute inset-y-0 left-0 ${hasHardCap ? 'bg-[#9A3412]/50' : ''}`}
+                        style={{
+                          width: `${worstPct}%`,
+                          ...(hasHardCap
+                            ? {}
+                            : {
+                                backgroundImage:
+                                  'repeating-linear-gradient(45deg, rgba(154,52,18,0.42), rgba(154,52,18,0.42) 6px, rgba(154,52,18,0.14) 6px, rgba(154,52,18,0.14) 12px)',
+                              }),
+                        }}
                       />
                       <div
                         className="absolute inset-y-0 left-0 bg-[#1E3A8A]"
@@ -314,7 +336,9 @@ export const TrendSynthesisSection: React.FC = () => {
                     <div className="whitespace-nowrap">
                       <span className="font-semibold text-[#1E3A8A]">期望 {expected}</span>
                       <span className="text-[#A8A29E] mx-1">/</span>
-                      <span className="text-[#9A3412]">上限 {worst}抽</span>
+                      <span className="text-[#9A3412]">
+                        {hasHardCap ? `上限 ${worst}抽` : '无上限 (∞)'}
+                      </span>
                     </div>
                     <div className="whitespace-nowrap mt-0.5">
                       <span className="font-semibold text-[#14532D]">周期产 {cycleFree}抽</span>
@@ -353,7 +377,7 @@ export const TrendSynthesisSection: React.FC = () => {
           })}
         </div>
         <p className="mt-4 pt-3 border-t border-[#ECE7DD] text-xs text-[#78716C]">
-          口径注释：《阴阳师》主行按“2023–2026 现行旭华/瑶归·真全图鉴（145抽/450上限）”计，非全图鉴约 360 抽（800上限）；《碧蓝航线》按季更UR彩船90天周期计（234抽/期，常规21天SSR活动池约55抽/期）；《星铁》《1999》每42天固定双新UP故按21天/期折算，《原神》《鸣潮》《终末地》《蓝色星原》按1–2新UP均摊28天/期，《战双》《崩坏3》按42天单S版本周期计。
+          口径注释：《魔灵召唤》无抽数硬保底（主行按刻印3选1指定某胎五期望600抽/75天新魔灵周期计，神秘书出任一胎五期望200抽）；《阴阳师》主行按“2023–2026 现行旭华/瑶归·真全图鉴（145抽/450上限）”计，非全图鉴约 360 抽（800上限）；《碧蓝航线》按季更UR彩船90天周期计（234抽/期，常规21天SSR活动池约55抽/期）；《星铁》《1999》每42天固定双新UP故按21天/期折算，《原神》《鸣潮》《终末地》《蓝色星原》按1–2新UP均摊28天/期，《战双》《崩坏3》按42天单S版本周期计。
         </p>
       </div>
 
@@ -573,7 +597,7 @@ export const TrendSynthesisSection: React.FC = () => {
         <div className="mt-5 pt-4 border-t border-[#ECE7DD] grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-1.5 text-xs text-[#78716C]">
           <div>
             • <strong className="text-[#44403C]">特殊叠卡减免与机制说明：</strong>
-            《阴阳师》与《碧蓝航线》可用免费黑蛋/布里替代突破，抽卡仅需 1 张本体；《鸣潮》计入余波珊瑚直换 2 链（仅需抽 5 张）；《终末地》计入首抽 120 井 + 240 抽赠信物及武器配额抵扣。
+            《魔灵召唤》《阴阳师》《碧蓝航线》可用免费恶魔怪/黑蛋/布里替代突破，抽卡仅需 1 张本体；《鸣潮》计入余波珊瑚直换 2 链（仅需抽 5 张）；《终末地》计入首抽 120 井 + 240 抽赠信物及武器配额抵扣。
           </div>
           <div>
             • <strong className="text-[#44403C]">高单价作满叠倒挂现象：</strong>

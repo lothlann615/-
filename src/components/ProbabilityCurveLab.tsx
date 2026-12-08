@@ -7,6 +7,7 @@ import {
 } from '../data/gachaData';
 
 const LINE_PALETTE: Record<string, string> = {
+  summoners_war: '#854D0E',
   onmyoji: '#78716C',
   fgo: '#57534E',
   honkai3: '#B45309',
@@ -411,7 +412,7 @@ export const ProbabilityCurveLab: React.FC = () => {
           </div>
 
           <p className="mt-4 pt-3 border-t border-[#ECE7DD] text-xs text-[#78716C] leading-relaxed">
-            注：在90抽节点上，《蓝色星原：旅谣》已达到 <span className="font-mono tabular-nums font-semibold text-[#1E3A8A]">100.0%</span> 稳拿当期UP，而标准50%大小保底模型（如《原神》）在90抽时仅有约 <span className="font-mono tabular-nums font-semibold text-[#9A3412]">55%</span> 概率拿下UP，其余情况需继续投入最多至180抽。
+            注：在90抽节点上，《蓝色星原：旅谣》已达到 <span className="font-mono tabular-nums font-semibold text-[#1E3A8A]">100.0%</span> 稳拿当期UP，标准50%大小保底（如《原神》）在90抽时约 <span className="font-mono tabular-nums font-semibold text-[#9A3412]">55%</span>；而无保底纯随机原型《魔灵召唤》（0.5% 3选1）在180抽时仅约 <span className="font-mono tabular-nums font-semibold text-[#854D0E]">25.9%</span>。
           </p>
         </div>
       </div>
