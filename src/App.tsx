@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Download, Printer } from 'lucide-react';
 import { DdaMechanicsSection } from './components/DdaMechanicsSection';
 import { EraTimelineSection } from './components/EraTimelineSection';
+import { FemaleOrientedSection } from './components/FemaleOrientedSection';
 import { GameDossierModal } from './components/GameDossierModal';
 import { ProbabilityCurveLab } from './components/ProbabilityCurveLab';
 import { RmbCostMatrix } from './components/RmbCostMatrix';
@@ -9,7 +10,7 @@ import { TrendSynthesisSection } from './components/TrendSynthesisSection';
 import { GachaGame } from './data/gachaData';
 import { downloadHandbookHtml } from './utils/exportHandbookHtml';
 
-type PageTab = 'handbook' | 'dda';
+type PageTab = 'handbook' | 'dda' | 'female';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<PageTab>('handbook');
@@ -18,7 +19,7 @@ export default function App() {
 
   const handleExportHtml = () => {
     downloadHandbookHtml();
-    setExportNotice('已生成并下载独立 HTML 资料手册（含第一卷抽卡演进与第二卷 DDA 专题，支持离线阅读与打印）');
+    setExportNotice('已生成并下载独立 HTML 资料手册（含全三卷演进史与专题对比表，支持离线阅读与打印）');
     window.setTimeout(() => setExportNotice(null), 4000);
   };
 
@@ -38,11 +39,16 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const handleOpenFemaleTab = () => {
+    setActiveTab('female');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   return (
     <div className="min-h-screen bg-[#F7F4EE] text-[#1C1917]">
       {/* Strict 3-Zone Top Bar Contract */}
       <header className="sticky top-0 z-30 bg-[#F7F4EE]/95 backdrop-blur-xs border-b border-[#E5DFD3] no-print">
-        <div className="max-w-[1200px] mx-auto px-6 h-14 flex items-center justify-between gap-8">
+        <div className="max-w-[1200px] mx-auto px-6 h-14 flex items-center justify-between gap-4 lg:gap-6">
           <a
             href="#top"
             className="text-lg font-serif font-semibold tracking-tight text-[#1C1917] whitespace-nowrap shrink-0"
@@ -52,7 +58,7 @@ export default function App() {
 
           <nav
             aria-label="手册章节导航"
-            className="hidden md:flex items-center gap-6 text-sm font-medium text-[#57534E]"
+            className="hidden lg:flex items-center gap-4 xl:gap-5 text-[13px] font-medium text-[#57534E]"
           >
             <button
               type="button"
@@ -97,6 +103,15 @@ export default function App() {
               }`}
             >
               DDA 与锁卡专题
+            </button>
+            <button
+              type="button"
+              onClick={handleOpenFemaleTab}
+              className={`hover:text-[#1E3A8A] underline-offset-4 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                activeTab === 'female' ? 'text-[#1E3A8A] underline font-semibold' : 'hover:underline'
+              }`}
+            >
+              女性向抽卡专题
             </button>
           </nav>
 
@@ -144,6 +159,17 @@ export default function App() {
             }`}
           >
             第二卷 · 专题：DDA 动态难度、EOMM 匹配与锁卡机制
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('female')}
+            className={`pb-3 text-xs sm:text-sm font-medium border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
+              activeTab === 'female'
+                ? 'border-[#1E3A8A] text-[#1E3A8A] font-semibold'
+                : 'border-transparent text-[#78716C] hover:text-[#1C1917]'
+            }`}
+          >
+            第三卷 · 专题：广义女性向二游抽卡演进与对比
           </button>
         </div>
 
@@ -302,8 +328,10 @@ export default function App() {
         {/* Section 05: Trends & Summary */}
         <TrendSynthesisSection />
           </>
-        ) : (
+        ) : activeTab === 'dda' ? (
           <DdaMechanicsSection />
+        ) : (
+          <FemaleOrientedSection />
         )}
       </main>
 

@@ -1,4 +1,9 @@
 import { ERAS, GACHA_GAMES, ONMYOJI_HIDDEN_RULES } from '../data/gachaData';
+import {
+  FEMALE_CORE_DIFFERENCES,
+  FEMALE_ERAS,
+  FEMALE_GACHA_GAMES,
+} from '../data/femaleGachaData';
 
 function escapeHtml(text: string): string {
   return text
@@ -173,6 +178,35 @@ export function generateStandaloneHandbookHtml(): string {
   `;
   }).join('');
 
+  const femaleCostRows = FEMALE_GACHA_GAMES.map((g) => {
+    const targetPackRmb = Math.round(g.expectedTargetPulls * g.rmbPerPullPack);
+    const target648Rmb = Math.round(g.expectedTargetPulls * g.rmbPerPull648);
+    const fullPackRmb = Math.round(g.expectedFullBuildPulls * g.rmbPerPullPack);
+    return `
+    <tr>
+      <td><strong>${escapeHtml(g.name)}</strong><br><small>${escapeHtml(g.releaseDate)} · ${escapeHtml(g.genreLabel)}</small></td>
+      <td class="num">${escapeHtml(g.rarityLabel)} ${g.baseRatePct}%<br><small>综合 ${g.consolidatedRatePct}%</small></td>
+      <td>${escapeHtml(g.pityType)}</td>
+      <td class="num">金 ${g.expectedSingleGoldPulls} / <strong>${g.expectedTargetPulls} 抽</strong><br><small>${escapeHtml(g.targetLabel)} · 满配 ${g.expectedFullBuildPulls}抽</small></td>
+      <td class="num"><strong>¥${g.rmbPerPullPack.toFixed(1)}</strong> (礼包) / ¥${g.rmbPerPull648.toFixed(1)} (648)<br><small>直充原价 ¥${g.rmbPerPullDirect.toFixed(0)}/抽</small></td>
+      <td class="num"><strong>¥${targetPackRmb.toLocaleString()}</strong> (礼包)<br><small>648档 ¥${target648Rmb.toLocaleString()} · 满配礼包 ¥${fullPackRmb.toLocaleString()}</small></td>
+    </tr>
+  `;
+  }).join('');
+
+  const femaleCycleRows = FEMALE_GACHA_GAMES.map((g) => {
+    const cycleIncome = Math.round((g.freePullsMonthly * g.bannerCycleDays) / 30);
+    const monthsToTarget = (g.expectedTargetPulls / Math.max(1, g.freePullsMonthly)).toFixed(1);
+    return `
+    <tr>
+      <td><strong>${escapeHtml(g.name)}</strong><br><small>${escapeHtml(g.genreLabel)}</small></td>
+      <td class="num"><strong>${g.freePullsMonthly} 抽/月</strong><br><small>${g.freePullsWeekly} 抽/周 · 月卡+${g.monthlyPassBonusPulls}抽</small></td>
+      <td>${escapeHtml(g.bannerCycleLabel)}<br><small>${g.bannerCycleDays}天期零氪≈${cycleIncome}抽 · 攒1目标需${monthsToTarget}月</small></td>
+      <td><strong>${escapeHtml(g.limitedType)}</strong><br><small>${escapeHtml(g.standardEntryRule)}</small></td>
+    </tr>
+  `;
+  }).join('');
+
   return `<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -311,6 +345,7 @@ export function generateStandaloneHandbookHtml(): string {
       ${ERAS.map((e) => `<a href="#${e.id}">${escapeHtml(e.indexLabel)}：${escapeHtml(e.title)}</a>`).join('')}
       <a href="#trends">核心趋势与革新总结</a>
       <a href="#dda-special">专题：DDA、EOMM 与锁卡机制</a>
+      <a href="#female-oriented">专题：广义女性向二游抽卡演进与对比</a>
     </nav>
 
     <section id="master-table">
@@ -381,6 +416,58 @@ export function generateStandaloneHandbookHtml(): string {
         <p>EA 2017 年 EOMM 论文证明绝对公平的 50% 胜率并非留存最优解，系统会针对连败（L-L-L）流失拐点安排高胜率止损局；网易伏羲实验室进一步发表 OptMatch（KDD）、EnMatch（AAAI）、DL-DDA 与 MSDMT（IEEE CoG）等框架，将神经网络组合优化与“流失预测+付费倾向预测”结合。</p>
         <h4>3. 与抽卡软保底的数学同源性及信任边界</h4>
         <p>现代二游“74抽+6% / 51抽+2%”软保底本质上就是把防流失补偿写成公开透明的固定公式；而一旦出现与账号画像挂钩的隐形动态权重，便会引发“杀熟/锁卡”危机。这也是 2024–2026《蓝色星原》等产品以“90抽100%不歪”彻底去黑盒化的深层动因。</p>
+      </div>
+    </section>
+
+    <section id="female-oriented">
+      <h2>专题：广义女性向二游抽卡演进与对比（2015–2026 · 14 款代表作）</h2>
+      <p class="era-summary">涵盖乙女恋爱、3D 换装与女性向群像/偶像卡牌三大分支：没有“武器池”，却发展出“散件齐套”“成对日卡”“高面值原价+低折限时礼包”“90天/两周速入常驻”及“单推混池定轨”等独特商业化语法。</p>
+      <div class="innovation-box">
+        <h4>一、三阶段演进与同期泛向二游对比</h4>
+        <ul>
+          ${FEMALE_ERAS.map(
+            (e) =>
+              `<li><strong>${escapeHtml(e.indexLabel)}（${escapeHtml(e.period)} · ${escapeHtml(e.representatives)}）：</strong>${escapeHtml(e.summary)}</li>`
+          ).join('')}
+        </ul>
+      </div>
+      <h3>二、十四款女性向代表作概率、期望与礼包/648成本总表</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>代表作品 / 分支</th>
+            <th>基础与综合出率</th>
+            <th>保底与齐套 / 强娶机制</th>
+            <th>目标期望与满配门槛</th>
+            <th>单抽礼包 vs 648 / 原价</th>
+            <th>单目标实付成本 (对比648)</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${femaleCostRows}
+        </tbody>
+      </table>
+      <h3>三、女性向详细周期性、免费产出与进常驻/复刻总表</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>作品</th>
+            <th>零氪周/月产出与月卡增幅</th>
+            <th>卡池开放天数周期与自产估算</th>
+            <th>限定类型与进常驻/复刻规则</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${femaleCycleRows}
+        </tbody>
+      </table>
+      <div class="innovation-box">
+        <h4>四、与同期泛向/男性向二游对比的四大结构性差异</h4>
+        <ul>
+          ${FEMALE_CORE_DIFFERENCES.map(
+            (d) => `<li><strong>${escapeHtml(d.index)}. ${escapeHtml(d.title)}：</strong>${escapeHtml(d.body)}</li>`
+          ).join('')}
+        </ul>
       </div>
     </section>
 
